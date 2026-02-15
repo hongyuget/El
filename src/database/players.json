@@ -111,7 +111,7 @@
     "spells": {},
     "jobPoints": 0,
     "totalAbilityGain": 0,
-    "currentArea": "trainingForest",
+    "currentArea": "rolanciaField",
     "position": {
       "x": 2,
       "y": 2
@@ -126,7 +126,7 @@
       "playTime": 0
     },
     "createdAt": 1771139503843,
-    "lastLogin": 1771139520470
+    "lastLogin": 1771152706657
   },
   "Aa": {
     "username": "Aa",
@@ -193,7 +193,7 @@
       "playTime": 0
     },
     "createdAt": 1771139608298,
-    "lastLogin": 1771151594157
+    "lastLogin": 1771152211580
   },
   "테스트직업02": {
     "username": "테스트직업02",
@@ -312,6 +312,6 @@
       "playTime": 0
     },
     "createdAt": 1771149159014,
-    "lastLogin": 1771151993789
+    "lastLogin": 1771152443791
   }
 }

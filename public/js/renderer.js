@@ -320,7 +320,15 @@ var GameUI = {
 
     var content = document.getElementById('content-area');
     var mapData = GameState.getMapInfo(p.currentArea);
-    if (!mapData) return;
+    if (!mapData) {
+      p.currentArea = null;
+      p.position = null;
+      p.inCombat = false;
+      p.combatTarget = null;
+      GameSocket.leaveArea(function() {});
+      GameUI.renderExplore(content);
+      return;
+    }
 
     var html = '';
     html += '<div class="flex justify-between items-center mb-8">';

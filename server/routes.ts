@@ -69,11 +69,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         currentUser = data.username;
         const player = playerLogic.loadPlayer(data.username);
         playerLogic.recalculateStats(player);
+
+        if (player.currentArea && !gameData.MAPS[player.currentArea]) {
+          player.currentArea = null;
+          player.position = null;
+          player.inCombat = false;
+          player.combatTarget = null;
+        }
+
         playerLogic.savePlayer(player);
 
         onlinePlayers[data.username] = { socketId: socket.id, username: data.username };
 
-        // HP/MP 자연 회복 타이머 시작
         startRegenTimer(data.username);
 
         cb({ success: true, player: player });
