@@ -842,6 +842,45 @@ var GameUI = {
   // ============================================================
   // 직업 화면
   // ============================================================
+
+  _shieldSvg: function(fillColor) {
+    return '<svg viewBox="0 0 40 44" xmlns="http://www.w3.org/2000/svg">'
+      + '<path d="M20 2 L36 10 L36 28 L20 42 L4 28 L4 10 Z" fill="' + fillColor + '" stroke="rgba(255,255,255,0.15)" stroke-width="1.5"/>'
+      + '</svg>';
+  },
+
+  _crownSvg: function() {
+    return '<svg viewBox="0 0 40 36" xmlns="http://www.w3.org/2000/svg">'
+      + '<path d="M4 28 L4 14 L12 20 L20 6 L28 20 L36 14 L36 28 Z" fill="#ffd700" stroke="#b8860b" stroke-width="1"/>'
+      + '<rect x="4" y="28" width="32" height="4" rx="1" fill="#ffd700" stroke="#b8860b" stroke-width="0.5"/>'
+      + '<circle cx="12" cy="13" r="2" fill="#ff4757"/>'
+      + '<circle cx="20" cy="5" r="2.5" fill="#ff4757"/>'
+      + '<circle cx="28" cy="13" r="2" fill="#ff4757"/>'
+      + '</svg>';
+  },
+
+  _jobGradeInfo: function(points) {
+    if (points >= 100) return { label: 'PERFECTION!', cls: 'job-grade-perfection' };
+    if (points >= 60)  return { label: 'EXPERT', cls: 'job-grade-expert' };
+    if (points >= 30)  return { label: 'SOLVE', cls: 'job-grade-solve' };
+    return { label: 'PURSUE', cls: 'job-grade-pursue' };
+  },
+
+  _calcJobPoints: function(job, playerAbilities) {
+    var related = job.abilities || [];
+    if (related.length === 0) return 0;
+    var totalLevel = 0;
+    for (var i = 0; i < related.length; i++) {
+      var ab = playerAbilities && playerAbilities[related[i]];
+      if (ab) {
+        var abLevel = ab.level || 0;
+        var abGrade = ab.grade || 0;
+        totalLevel += abLevel + (abGrade * 100);
+      }
+    }
+    return Math.min(100, Math.floor(totalLevel / 2));
+  },
+
   renderJobs: function(container) {
     var p = GameState.player;
     if (!p) return;
@@ -855,68 +894,177 @@ var GameUI = {
     html += '  <button class="btn btn-sm" onclick="GameUI.openStatusMenu()" style="font-size:11px">목록</button>';
     html += '</div>';
 
-    html += '<div class="card">';
-    html += '  <div class="stat-row"><span class="stat-label">현재 직업</span><span class="stat-value">' + (jobInfo ? jobInfo.name : '초보자') + '</span></div>';
-    html += '  <div class="stat-row"><span class="stat-label">직업 포인트</span><span class="stat-value text-gold">' + (p.jobPoints || 0) + ' pt</span></div>';
+    html += '<div class="card" style="padding:4px 0">';
+    html += '  <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--border-color)">';
+    html += '    <span style="font-size:12px;color:var(--text-dim)">현재 직업</span>';
+    html += '    <span style="font-size:14px;font-weight:800;color:var(--accent-gold)">' + (jobInfo ? jobInfo.name : '초보자') + '</span>';
+    html += '  </div>';
     html += '</div>';
 
     var tierGroups = {};
     for (var jId in jobs) {
       var j = jobs[jId];
+      if (j.id === 'beginner') continue;
       var t = j.tier || 0;
       if (!tierGroups[t]) tierGroups[t] = [];
       tierGroups[t].push(j);
     }
 
-    var tierLabels = ['기본', '1차 직업', '2차 직업', '3차 직업', '4차 직업'];
+    var tierLabels = { 1: '1차 직업', 2: '2차 직업', 3: '3차 직업', 4: '4차 직업' };
 
-    for (var tier = 0; tier <= 4; tier++) {
+    for (var tier = 1; tier <= 4; tier++) {
       var group = tierGroups[tier];
       if (!group || group.length === 0) continue;
 
-      html += '<div class="section-title">' + (tierLabels[tier] || tier + '차') + '</div>';
+      html += '<div class="job-detail-card">';
+      html += '<div class="job-tier-label">' + tierLabels[tier] + '</div>';
+
       for (var gi = 0; gi < group.length; gi++) {
         var job = group[gi];
         var isCurrent = (p.job === job.id);
-        var borderStyle = isCurrent ? 'border-color:var(--accent-gold)' : '';
+        var jobPts = this._calcJobPoints(job, p.abilities);
+        var gradeInfo = this._jobGradeInfo(jobPts);
+        var pct = jobPts;
 
-        var relatedAbilities = job.abilities || [];
-        var totalAbLevel = 0;
-        for (var ai = 0; ai < relatedAbilities.length; ai++) {
-          var pAb = p.abilities && p.abilities[relatedAbilities[ai]];
-          if (pAb) totalAbLevel += pAb.level;
-        }
+        var iconSvg = isCurrent ? this._crownSvg() : this._shieldSvg('#555');
 
-        html += '<div class="ab-card" style="' + borderStyle + '">';
-        html += '  <div class="ab-icon-box" style="background:rgba(240,192,64,0.08)">';
-        html += '    <span class="ab-icon-letter" style="color:' + (isCurrent ? 'var(--accent-gold)' : 'var(--text-dim)') + '">' + (job.icon ? job.icon.replace('[','').replace(']','') : 'J') + '</span>';
-        html += '  </div>';
-        html += '  <div class="ab-card-body">';
-        html += '    <div class="ab-card-top">';
-        if (isCurrent) {
-          html += '      <span class="ab-grade-badge" style="background:rgba(240,192,64,0.2)">현재</span>';
-        }
-        html += '      <span class="ab-card-name">' + job.name + '</span>';
+        html += '<div class="job-row" onclick="GameUI.showJobDetail(\'' + job.id + '\')">';
+        html += '  <div class="job-shield">' + iconSvg + '</div>';
+        html += '  <div class="job-row-body">';
+        html += '    <div class="job-row-name">' + job.name + '</div>';
+        html += '    <div class="job-row-bar-wrap">';
+        html += '      <div class="job-row-bar">';
+        html += '        <div class="job-row-bar-fill' + (pct >= 100 ? ' perfection' : '') + '" style="width:' + pct + '%"></div>';
+        html += '      </div>';
+        html += '      <div class="job-row-grade ' + gradeInfo.cls + '">' + gradeInfo.label + '</div>';
         html += '    </div>';
-        html += '    <div class="ab-card-bottom">';
-        html += '      <span class="ab-level-label">' + job.description + '</span>';
-        html += '    </div>';
-        if (relatedAbilities.length > 0) {
-          html += '    <div style="font-size:10px;color:var(--text-dim);margin-top:2px">';
-          var abNames = [];
-          for (var abi = 0; abi < relatedAbilities.length; abi++) {
-            var abData = GameState.getAbilityInfo(relatedAbilities[abi]);
-            if (abData) abNames.push(abData.name);
-          }
-          html += '관련: ' + abNames.join(', ');
-          html += '    </div>';
-        }
         html += '  </div>';
         html += '</div>';
       }
+
+      html += '</div>';
     }
 
+    html += '<div style="padding:8px;font-size:10px;color:var(--text-dim);line-height:1.6">';
+    html += '관련 어빌리티 2레벨 상승 = 잡포 1pt (최대 100pt)<br>';
+    html += '1차 직업은 자유 전직 / 2차, 3차 직업은 전직 조건 필요';
+    html += '</div>';
+
     container.innerHTML = html;
+  },
+
+  showJobDetail: function(jobId) {
+    var p = GameState.player;
+    if (!p) return;
+    var jobs = GameState.gameData ? GameState.gameData.jobs : {};
+    var job = jobs[jobId];
+    if (!job) return;
+
+    var isCurrent = (p.job === jobId);
+    var jobPts = this._calcJobPoints(job, p.abilities);
+    var gradeInfo = this._jobGradeInfo(jobPts);
+
+    var content = document.getElementById('content-area');
+    var html = '';
+    html += '<div class="flex justify-between items-center mb-8">';
+    html += '  <div class="section-title" style="margin:0">' + job.name + '</div>';
+    html += '  <button class="btn btn-sm" onclick="GameUI.openStatusSub(\'jobs\')" style="font-size:11px">뒤로</button>';
+    html += '</div>';
+
+    html += '<div class="job-detail-card">';
+    html += '<div class="job-detail-header">';
+    html += '  <div class="job-shield">' + (isCurrent ? this._crownSvg() : this._shieldSvg('#555')) + '</div>';
+    html += '  <div style="flex:1">';
+    html += '    <div style="font-size:16px;font-weight:800;color:#fff">' + job.name;
+    if (isCurrent) html += ' <span style="font-size:10px;color:var(--accent-gold)">(현재)</span>';
+    html += '</div>';
+    html += '    <div style="font-size:11px;color:var(--text-dim)">' + job.description + '</div>';
+    html += '  </div>';
+    html += '</div>';
+
+    html += '<div class="job-detail-body">';
+
+    html += '<div style="margin-bottom:10px">';
+    html += '  <div style="font-size:11px;color:var(--text-dim);margin-bottom:4px">잡포인트</div>';
+    html += '  <div class="job-row-bar-wrap">';
+    html += '    <div class="job-row-bar" style="height:16px">';
+    html += '      <div class="job-row-bar-fill' + (jobPts >= 100 ? ' perfection' : '') + '" style="width:' + jobPts + '%"></div>';
+    html += '    </div>';
+    html += '    <span style="font-size:13px;font-weight:800;color:#fff">' + jobPts + '/100</span>';
+    html += '  </div>';
+    html += '  <div style="text-align:right;margin-top:2px"><span class="job-row-grade ' + gradeInfo.cls + '" style="font-size:12px">' + gradeInfo.label + '</span></div>';
+    html += '</div>';
+
+    if (job.statGrowth && job.statGrowth.length > 0) {
+      html += '<div style="margin-bottom:10px">';
+      html += '  <div style="font-size:11px;color:var(--text-dim);margin-bottom:4px">잡포인트에 따른 능력치 변화</div>';
+      var statNames = { str: 'STR', agi: 'AGI', vit: 'VIT', int: 'INT' };
+      for (var si = 0; si < job.statGrowth.length; si++) {
+        var sg = job.statGrowth[si];
+        var isUp = sg.direction === 'up';
+        var maxChange = sg.max || 0;
+        var currentChange = Math.min(Math.floor(jobPts / sg.interval), maxChange);
+        html += '<span class="job-stat-change ' + (isUp ? 'job-stat-up' : 'job-stat-down') + '">';
+        html += (statNames[sg.stat] || sg.stat) + ' ' + (isUp ? '+' : '-') + currentChange + '/' + maxChange;
+        html += '</span>';
+      }
+      html += '</div>';
+    }
+
+    var relatedAbilities = job.abilities || [];
+    if (relatedAbilities.length > 0) {
+      html += '<div style="margin-bottom:8px">';
+      html += '  <div style="font-size:11px;color:var(--text-dim);margin-bottom:4px">관련 어빌리티</div>';
+      for (var ai = 0; ai < relatedAbilities.length; ai++) {
+        var abData = GameState.getAbilityInfo(relatedAbilities[ai]);
+        var pAb = p.abilities && p.abilities[relatedAbilities[ai]];
+        var abLv = pAb ? (pAb.level || 0) : 0;
+        var abGr = pAb ? (pAb.grade || 0) : 0;
+        var abName = abData ? abData.name : relatedAbilities[ai];
+        html += '<div style="display:flex;align-items:center;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.04)">';
+        html += '  <span style="font-size:12px;color:#fff">' + abName + '</span>';
+        html += '  <span style="font-size:11px;font-weight:700;color:var(--text-dim)">' + abGr + 'G Lv.' + abLv.toFixed(2) + '</span>';
+        html += '</div>';
+      }
+      html += '</div>';
+    }
+
+    if (job.jobChangeConditions) {
+      html += '<div style="margin-bottom:8px">';
+      html += '  <div style="font-size:11px;color:var(--text-dim);margin-bottom:4px">전직 조건</div>';
+      for (var ci = 0; ci < job.jobChangeConditions.length; ci++) {
+        var cond = job.jobChangeConditions[ci];
+        if (cond.type === 'abilityAny') {
+          var names = [];
+          for (var cai = 0; cai < cond.abilities.length; cai++) {
+            var cabData = GameState.getAbilityInfo(cond.abilities[cai]);
+            names.push(cabData ? cabData.name : cond.abilities[cai]);
+          }
+          html += '<div style="font-size:11px;color:#aaa;padding:2px 0">';
+          html += names.join(', ') + ' 중 하나 Lv.' + cond.level + ' 이상';
+          html += '</div>';
+        } else if (cond.type === 'abilitySum') {
+          var snames = [];
+          for (var sai = 0; sai < cond.abilities.length; sai++) {
+            var sabData = GameState.getAbilityInfo(cond.abilities[sai]);
+            snames.push(sabData ? sabData.name : cond.abilities[sai]);
+          }
+          html += '<div style="font-size:11px;color:#aaa;padding:2px 0">';
+          html += snames.join('+') + ' 합계 ' + cond.minTotal + ' 이상';
+          html += '</div>';
+        } else if (cond.type === 'abilityMin') {
+          var mabData = GameState.getAbilityInfo(cond.ability);
+          html += '<div style="font-size:11px;color:#aaa;padding:2px 0">';
+          html += (mabData ? mabData.name : cond.ability) + ' Lv.' + cond.level + ' 이상';
+          html += '</div>';
+        }
+      }
+      html += '</div>';
+    }
+
+    html += '</div></div>';
+
+    content.innerHTML = html;
   },
 
   // ============================================================
