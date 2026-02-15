@@ -1,106 +1,133 @@
-// ============================================================
-// combat_abs.js - 전투 기술 어빌리티 데이터
-// ============================================================
-// 무기별 숙련도와 신체능력 등 전투 관련 어빌리티를 정의합니다.
-// ============================================================
-
 const COMBAT_ABILITIES = {
-  // --- 무기 숙련도 ---
-  swordsmanship: {
-    id: 'swordsmanship', name: '검술', category: 'weapon',
+  fighting: {
+    id: 'fighting', name: '격투', category: 'weapon',
+    description: '맨손 전투 숙련도. 레벨이 오를수록 격투 공격력이 증가합니다.',
+    effectPerLevel: { physicalDamage: 0.4, evasion: 0.15 },
+  },
+  staffHammer: {
+    id: 'staffHammer', name: '봉·해머', category: 'weapon',
+    description: '봉과 해머류 무기 숙련도.',
+    effectPerLevel: { physicalDamage: 0.5 },
+  },
+  sword: {
+    id: 'sword', name: '검', category: 'weapon',
     description: '검의 숙련도. 레벨이 오를수록 검의 위력이 증가합니다.',
     effectPerLevel: { physicalDamage: 0.5 },
   },
-  axeMastery: {
-    id: 'axeMastery', name: '도술', category: 'weapon',
-    description: '도끼의 숙련도. 레벨이 오를수록 도끼의 위력이 증가합니다.',
+  greatSword: {
+    id: 'greatSword', name: '대검', category: 'weapon',
+    description: '대검의 숙련도. 강력한 일격을 가할 수 있습니다.',
     effectPerLevel: { physicalDamage: 0.6 },
   },
-  archery: {
-    id: 'archery', name: '궁술', category: 'weapon',
-    description: '활의 숙련도. 레벨이 오를수록 활의 위력이 증가합니다.',
-    effectPerLevel: { physicalDamage: 0.4, accuracy: 0.3 },
+  blade: {
+    id: 'blade', name: '도', category: 'weapon',
+    description: '도의 숙련도. 빠른 베기 공격에 능합니다.',
+    effectPerLevel: { physicalDamage: 0.45, critRate: 0.1 },
   },
-  spearmanship: {
-    id: 'spearmanship', name: '창술', category: 'weapon',
-    description: '창의 숙련도. 레벨이 오를수록 창의 위력이 증가합니다.',
+  greatBlade: {
+    id: 'greatBlade', name: '대도', category: 'weapon',
+    description: '대도의 숙련도. 넓은 범위의 베기 공격을 합니다.',
+    effectPerLevel: { physicalDamage: 0.55, critRate: 0.05 },
+  },
+  axe: {
+    id: 'axe', name: '도끼', category: 'weapon',
+    description: '도끼의 숙련도. 강한 타격력을 가집니다.',
     effectPerLevel: { physicalDamage: 0.55 },
   },
+  twoHandAxe: {
+    id: 'twoHandAxe', name: '양손도끼', category: 'weapon',
+    description: '양손도끼의 숙련도. 최고의 파괴력.',
+    effectPerLevel: { physicalDamage: 0.7 },
+  },
+  bow: {
+    id: 'bow', name: '활', category: 'weapon',
+    description: '활의 숙련도. 레벨이 오를수록 사격 위력이 증가합니다.',
+    effectPerLevel: { physicalDamage: 0.4, accuracy: 0.3 },
+  },
   dagger: {
-    id: 'dagger', name: '단검술', category: 'weapon',
-    description: '단검의 숙련도. 레벨이 오를수록 공격 속도와 치명타율이 증가합니다.',
+    id: 'dagger', name: '단검', category: 'weapon',
+    description: '단검의 숙련도. 빠른 공격과 치명타에 능합니다.',
     effectPerLevel: { physicalDamage: 0.3, critRate: 0.2 },
   },
-  staffMastery: {
-    id: 'staffMastery', name: '지팡이술', category: 'weapon',
-    description: '지팡이의 숙련도. 레벨이 오를수록 마법 공격력이 증가합니다.',
+  dualDagger: {
+    id: 'dualDagger', name: '양손단검', category: 'weapon',
+    description: '양손에 단검을 들고 싸우는 이도류 기술.',
+    effectPerLevel: { physicalDamage: 0.35, critRate: 0.25 },
+  },
+  spear: {
+    id: 'spear', name: '창·특수창', category: 'weapon',
+    description: '창과 특수창의 숙련도. 긴 사거리 공격.',
+    effectPerLevel: { physicalDamage: 0.55 },
+  },
+  giantBlade: {
+    id: 'giantBlade', name: '거대도', category: 'weapon',
+    description: '거대한 도의 숙련도. 2차 직업 전용 대형 무기.',
+    effectPerLevel: { physicalDamage: 0.65, critRate: 0.05 },
+  },
+  giantSword: {
+    id: 'giantSword', name: '거대검', category: 'weapon',
+    description: '거대한 검의 숙련도. 2차 직업 전용 대형 무기.',
+    effectPerLevel: { physicalDamage: 0.7 },
+  },
+  giantAxe: {
+    id: 'giantAxe', name: '거대도끼', category: 'weapon',
+    description: '거대한 도끼의 숙련도. 2차 직업 전용 최강 무기.',
+    effectPerLevel: { physicalDamage: 0.8 },
+  },
+  staff: {
+    id: 'staff', name: '스태프', category: 'weapon',
+    description: '스태프의 숙련도. 마법 공격력이 증가합니다.',
     effectPerLevel: { magicDamage: 0.5 },
   },
-  martialArts: {
-    id: 'martialArts', name: '체술', category: 'weapon',
-    description: '맨손 전투 숙련도. 레벨이 오를수록 맨손 공격력이 증가합니다.',
-    effectPerLevel: { physicalDamage: 0.4, evasion: 0.2 },
+  stringInstrument: {
+    id: 'stringInstrument', name: '현금', category: 'weapon',
+    description: '현악기 연주 숙련도. 마법 능력이 향상됩니다.',
+    effectPerLevel: { magicDamage: 0.35, maxMp: 0.5 },
   },
-  shieldMastery: {
-    id: 'shieldMastery', name: '방패술', category: 'weapon',
-    description: '방패 숙련도. 레벨이 오를수록 방어력이 증가합니다.',
-    effectPerLevel: { ac: 0.3 },
+  guitar: {
+    id: 'guitar', name: '기타', category: 'weapon',
+    description: '기타 연주 숙련도. 음유시인 전용 악기.',
+    effectPerLevel: { magicDamage: 0.4, maxMp: 0.3 },
   },
-  lance: {
-    id: 'lance', name: '랜스', category: 'weapon',
-    description: '랜스 숙련도. 레벨이 오를수록 돌진 공격력이 증가합니다.',
-    effectPerLevel: { physicalDamage: 0.55, ac: 0.1 },
+  bodySlam: {
+    id: 'bodySlam', name: '몸통지르기', category: 'technique',
+    description: '전신을 이용한 강력한 타격 기술.',
+    effectPerLevel: { physicalDamage: 0.3, bonusDamage: 0.2 },
   },
-  // --- 신체 능력 ---
-  bodyTraining: {
-    id: 'bodyTraining', name: '신체수련', category: 'body',
-    description: '체력 단련. 레벨이 오를수록 최대 HP가 증가합니다.',
-    effectPerLevel: { maxHp: 1 },
+  vitalityBoost: {
+    id: 'vitalityBoost', name: '체력향상', category: 'body',
+    description: '체력 단련으로 최대 HP가 증가합니다.',
+    effectPerLevel: { maxHp: 1.5 },
   },
   meditation: {
     id: 'meditation', name: '명상', category: 'body',
-    description: '정신 수련. 레벨이 오를수록 최대 MP가 증가합니다.',
-    effectPerLevel: { maxMp: 1 },
+    description: '정신 수련. 최대 MP가 증가합니다.',
+    effectPerLevel: { maxMp: 1.5 },
   },
-  dodge: {
-    id: 'dodge', name: '회피', category: 'body',
-    description: '회피 능력. 레벨이 오를수록 적 공격을 피할 확률이 증가합니다.',
+  manaBoost: {
+    id: 'manaBoost', name: '마력향상', category: 'body',
+    description: '마력 수련으로 마법 공격력이 증가합니다.',
+    effectPerLevel: { magicDamage: 0.3 },
+  },
+  magicDefense: {
+    id: 'magicDefense', name: '마법방어', category: 'body',
+    description: '마법 저항력이 향상됩니다.',
+    effectPerLevel: { mr: 0.3 },
+  },
+  agilityBoost: {
+    id: 'agilityBoost', name: '민첩향상', category: 'body',
+    description: '민첩 수련으로 공격속도와 회피율이 증가합니다.',
+    effectPerLevel: { evasion: 0.2, attackSpeed: 0.1 },
+  },
+  concentration: {
+    id: 'concentration', name: '집중', category: 'body',
+    description: '집중력으로 명중률과 치명타율이 증가합니다.',
+    effectPerLevel: { accuracy: 0.3, critRate: 0.1 },
+  },
+  evasion: {
+    id: 'evasion', name: '회피', category: 'body',
+    description: '회피 능력. 적 공격을 피할 확률이 증가합니다.',
     effectPerLevel: { evasion: 0.3 },
-  },
-  heavyArmor: {
-    id: 'heavyArmor', name: '중갑착용', category: 'body',
-    description: '무거운 갑옷 착용 숙련도. AC 보너스.',
-    effectPerLevel: { ac: 0.2 },
-  },
-  stealth: {
-    id: 'stealth', name: '은신', category: 'body',
-    description: '은신 능력. 레벨이 오를수록 선공 확률이 증가합니다.',
-    effectPerLevel: { critRate: 0.3 },
-  },
-  tracking: {
-    id: 'tracking', name: '추적', category: 'body',
-    description: '추적 능력. 몬스터 발견 확률 증가.',
-    effectPerLevel: { encounterRate: 0.2 },
-  },
-  thrust: {
-    id: 'thrust', name: '찌르기', category: 'technique',
-    description: '관통 기술. 방어력 무시 확률 증가.',
-    effectPerLevel: { armorPierce: 0.2 },
-  },
-  powerStrike: {
-    id: 'powerStrike', name: '강타', category: 'technique',
-    description: '강력한 일격. 추가 데미지 확률 증가.',
-    effectPerLevel: { bonusDamage: 0.5 },
-  },
-  doubleSlash: {
-    id: 'doubleSlash', name: '이중참격', category: 'technique',
-    description: '두 번 연속 공격. 이중 타격 확률 증가.',
-    effectPerLevel: { doubleHitRate: 0.2 },
-  },
-  berserk: {
-    id: 'berserk', name: '광폭화', category: 'technique',
-    description: '공격력 대폭 증가, 방어력 감소. 버서커 전용.',
-    effectPerLevel: { physicalDamage: 1.0, ac: -0.3 },
   },
 };
 
