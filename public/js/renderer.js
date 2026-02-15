@@ -1,0 +1,760 @@
+// ============================================================
+// renderer.js - UI 렌더링 엔진
+// ============================================================
+// 각 화면(탭)의 HTML을 동적으로 생성하고 DOM에 삽입합니다.
+// SPA 방식으로 화면을 전환합니다.
+// ============================================================
+
+var GameUI = {
+  // --- 토스트 알림 ---
+  showToast: function(message, type) {
+    var existing = document.querySelector('.toast');
+    if (existing) existing.remove();
+
+    var toast = document.createElement('div');
+    toast.className = 'toast' + (type ? ' toast-' + type : '');
+    toast.textContent = message;
+    document.body.appendChild(toast);
+
+    setTimeout(function() {
+      if (toast.parentNode) toast.remove();
+    }, 2500);
+  },
+
+  // --- 화면 전환 ---
+  showScreen: function(screenId) {
+    var screens = document.querySelectorAll('.screen');
+    for (var i = 0; i < screens.length; i++) {
+      screens[i].classList.remove('active');
+    }
+    var target = document.getElementById(screenId);
+    if (target) target.classList.add('active');
+  },
+
+  // --- 상단 바 업데이트 ---
+  updateTopBar: function() {
+    var p = GameState.player;
+    if (!p) return;
+
+    document.getElementById('top-username').textContent = p.username;
+    var jobInfo = GameState.getJobInfo(p.job);
+    document.getElementById('top-job').textContent = jobInfo ? jobInfo.name : '초보자';
+    document.getElementById('top-level').textContent = 'Lv.' + p.level;
+
+    // HP 바
+    var hpPct = p.maxHp > 0 ? (p.hp / p.maxHp * 100) : 0;
+    document.getElementById('hp-bar').style.width = hpPct + '%';
+    document.getElementById('hp-text').textContent = p.hp + '/' + p.maxHp;
+
+    // MP 바
+    var mpPct = p.maxMp > 0 ? (p.mp / p.maxMp * 100) : 0;
+    document.getElementById('mp-bar').style.width = mpPct + '%';
+    document.getElementById('mp-text').textContent = p.mp + '/' + p.maxMp;
+
+    // 골드
+    document.getElementById('gold-text').textContent = p.gold.toLocaleString();
+  },
+
+  // --- 탭 렌더링 ---
+  renderTab: function(tabId) {
+    GameState.currentTab = tabId;
+    GameState.currentSubScreen = null;
+    var content = document.getElementById('content-area');
+
+    // 네비게이션 활성 표시
+    var navBtns = document.querySelectorAll('.nav-btn');
+    for (var i = 0; i < navBtns.length; i++) {
+      navBtns[i].classList.toggle('active', navBtns[i].getAttribute('data-tab') === tabId);
+    }
+
+    switch (tabId) {
+      case 'town': this.renderTown(content); break;
+      case 'explore': this.renderExplore(content); break;
+      case 'inventory': this.renderInventory(content); break;
+      case 'abilities': this.renderAbilities(content); break;
+      case 'status': this.renderStatus(content); break;
+    }
+  },
+
+  // ============================================================
+  // 마을 화면
+  // ============================================================
+  renderTown: function(container) {
+    var html = '';
+    html += '<div class="section-title">마을</div>';
+    html += '<div class="town-grid">';
+    html += '<button class="town-btn" onclick="GameUI.openShop()">';
+    html += '  <span class="town-icon">W</span>';
+    html += '  <span class="town-label">무기 상점</span>';
+    html += '</button>';
+    html += '<button class="town-btn" onclick="GameUI.openArmorShop()">';
+    html += '  <span class="town-icon">A</span>';
+    html += '  <span class="town-label">방어구 상점</span>';
+    html += '</button>';
+    html += '<button class="town-btn" onclick="GameUI.openPotionShop()">';
+    html += '  <span class="town-icon">P</span>';
+    html += '  <span class="town-label">물약 상점</span>';
+    html += '</button>';
+    html += '<button class="town-btn" onclick="GameUI.openInn()">';
+    html += '  <span class="town-icon">I</span>';
+    html += '  <span class="town-label">여관</span>';
+    html += '</button>';
+    html += '</div>';
+    container.innerHTML = html;
+  },
+
+  // --- 무기 상점 ---
+  openShop: function() {
+    GameState.currentSubScreen = 'weaponShop';
+    var content = document.getElementById('content-area');
+    var items = GameState.gameData.items;
+    var html = '';
+    html += '<div class="flex justify-between items-center mb-8">';
+    html += '  <div class="section-title" style="margin:0">무기 상점</div>';
+    html += '  <button class="btn btn-sm btn-secondary" onclick="GameUI.renderTab(\'town\')">돌아가기</button>';
+    html += '</div>';
+    html += '<div class="card">';
+
+    for (var id in items) {
+      var item = items[id];
+      if (item.type !== 'weapon' || !item.price) continue;
+      html += '<div class="shop-item" onclick="GameUI.confirmBuy(\'' + id + '\')">';
+      html += '  <div class="shop-item-icon">' + (item.icon || 'W') + '</div>';
+      html += '  <div class="shop-item-info">';
+      html += '    <div class="shop-item-name">' + item.name + '</div>';
+      html += '    <div class="shop-item-desc">DMG ' + (item.damage || 0) + ' | ' + (item.description || '') + '</div>';
+      html += '  </div>';
+      html += '  <div class="shop-item-price">' + item.price + 'G</div>';
+      html += '</div>';
+    }
+
+    html += '</div>';
+    content.innerHTML = html;
+  },
+
+  // --- 방어구 상점 ---
+  openArmorShop: function() {
+    GameState.currentSubScreen = 'armorShop';
+    var content = document.getElementById('content-area');
+    var items = GameState.gameData.items;
+    var html = '';
+    html += '<div class="flex justify-between items-center mb-8">';
+    html += '  <div class="section-title" style="margin:0">방어구 상점</div>';
+    html += '  <button class="btn btn-sm btn-secondary" onclick="GameUI.renderTab(\'town\')">돌아가기</button>';
+    html += '</div>';
+    html += '<div class="card">';
+
+    for (var id in items) {
+      var item = items[id];
+      if ((item.type !== 'armor' && item.type !== 'accessory') || !item.price) continue;
+      html += '<div class="shop-item" onclick="GameUI.confirmBuy(\'' + id + '\')">';
+      html += '  <div class="shop-item-icon">' + (item.icon || 'A') + '</div>';
+      html += '  <div class="shop-item-info">';
+      html += '    <div class="shop-item-name">' + item.name + '</div>';
+      html += '    <div class="shop-item-desc">AC ' + (item.ac || 0) + ' MR ' + (item.mr || 0) + '</div>';
+      html += '  </div>';
+      html += '  <div class="shop-item-price">' + item.price + 'G</div>';
+      html += '</div>';
+    }
+
+    html += '</div>';
+    content.innerHTML = html;
+  },
+
+  // --- 물약 상점 ---
+  openPotionShop: function() {
+    GameState.currentSubScreen = 'potionShop';
+    var content = document.getElementById('content-area');
+    var items = GameState.gameData.items;
+    var html = '';
+    html += '<div class="flex justify-between items-center mb-8">';
+    html += '  <div class="section-title" style="margin:0">물약 상점</div>';
+    html += '  <button class="btn btn-sm btn-secondary" onclick="GameUI.renderTab(\'town\')">돌아가기</button>';
+    html += '</div>';
+    html += '<div class="card">';
+
+    for (var id in items) {
+      var item = items[id];
+      if (item.type !== 'consumable' || !item.price) continue;
+      html += '<div class="shop-item" onclick="GameUI.confirmBuy(\'' + id + '\')">';
+      html += '  <div class="shop-item-icon">' + (item.icon || 'P') + '</div>';
+      html += '  <div class="shop-item-info">';
+      html += '    <div class="shop-item-name">' + item.name + '</div>';
+      html += '    <div class="shop-item-desc">' + (item.description || '') + '</div>';
+      html += '  </div>';
+      html += '  <div class="shop-item-price">' + item.price + 'G</div>';
+      html += '</div>';
+    }
+
+    html += '</div>';
+    content.innerHTML = html;
+  },
+
+  // --- 구매 확인 ---
+  confirmBuy: function(itemId) {
+    var item = GameState.getItemInfo(itemId);
+    if (!item) return;
+    if (confirm(item.name + '을(를) 구매하시겠습니까? (' + item.price + 'G)')) {
+      GameSocket.buyItem(itemId, 1, function(result) {
+        GameUI.showToast(result.message, result.success ? 'success' : 'error');
+        if (result.success && result.player) {
+          GameState.updatePlayer(result.player);
+          GameUI.updateTopBar();
+        }
+      });
+    }
+  },
+
+  // --- 여관 ---
+  openInn: function() {
+    var cost = Math.max(10, (GameState.player ? GameState.player.level : 0) * 2);
+    if (confirm('여관에서 휴식하시겠습니까? (' + cost + 'G)\nHP/MP가 완전 회복됩니다.')) {
+      GameSocket.restAtInn(function(result) {
+        GameUI.showToast(result.message, result.success ? 'success' : 'error');
+        if (result.success && result.player) {
+          GameState.updatePlayer(result.player);
+          GameUI.updateTopBar();
+        }
+      });
+    }
+  },
+
+  // ============================================================
+  // 탐험 화면
+  // ============================================================
+  renderExplore: function(container) {
+    var p = GameState.player;
+    if (!p) return;
+
+    // 이미 지역에 진입한 상태라면 그 지역 화면 렌더
+    if (p.currentArea) {
+      this.renderExploreArea();
+      return;
+    }
+
+    var maps = GameState.gameData.maps;
+    var html = '';
+    html += '<div class="section-title">탐험 지역</div>';
+    html += '<div class="area-list">';
+
+    for (var id in maps) {
+      var map = maps[id];
+      html += '<div class="area-card" onclick="GameUI.enterArea(\'' + id + '\')">';
+      html += '  <div class="area-icon">' + (map.icon || 'M') + '</div>';
+      html += '  <div class="area-info">';
+      html += '    <div class="area-name">' + map.name + '</div>';
+      html += '    <div class="area-desc">' + (map.description || '') + '</div>';
+      html += '    <div class="area-level">Lv.' + map.levelRange[0] + ' ~ ' + map.levelRange[1] + ' | ' + map.type + '</div>';
+      html += '  </div>';
+      html += '</div>';
+    }
+
+    html += '</div>';
+    container.innerHTML = html;
+  },
+
+  // --- 지역 진입 ---
+  enterArea: function(areaId) {
+    GameSocket.enterArea(areaId, function(result) {
+      if (result.success) {
+        GameState.updatePlayer(result.player);
+        GameUI.showToast(result.message, 'success');
+        GameUI.renderExploreArea();
+      } else {
+        GameUI.showToast(result.message, 'error');
+      }
+    });
+  },
+
+  // --- 지역 내부 화면 (그리드 + 방향키 + 몬스터 목록) ---
+  renderExploreArea: function() {
+    var p = GameState.player;
+    if (!p || !p.currentArea) return;
+
+    var content = document.getElementById('content-area');
+    var mapData = GameState.getMapInfo(p.currentArea);
+    if (!mapData) return;
+
+    var html = '';
+    html += '<div class="flex justify-between items-center mb-8">';
+    html += '  <div class="section-title" style="margin:0">' + mapData.name + '</div>';
+    html += '  <button class="btn btn-sm btn-danger" onclick="GameUI.leaveArea()">떠나기</button>';
+    html += '</div>';
+
+    // 전투 중이면 전투 화면 표시
+    if (p.inCombat && p.combatTarget) {
+      this.renderCombatInArea(content, p.combatTarget);
+      return;
+    }
+
+    // 그리드 맵
+    html += '<div class="grid-container">';
+    for (var y = 0; y < mapData.gridSize; y++) {
+      html += '<div class="grid-row">';
+      for (var x = 0; x < mapData.gridSize; x++) {
+        var isPlayer = (p.position && p.position.x === x && p.position.y === y);
+        var cellClass = 'grid-cell' + (isPlayer ? ' player-cell' : '');
+        var cellContent = isPlayer ? '@' : '.';
+        html += '<div class="' + cellClass + '">' + cellContent + '</div>';
+      }
+      html += '</div>';
+    }
+    html += '</div>';
+
+    // 방향키
+    html += '<div class="dpad-container">';
+    html += '  <button class="dpad-btn" data-dir="up" onclick="GameUI.movePlayer(\'up\')">^</button>';
+    html += '  <button class="dpad-btn" data-dir="left" onclick="GameUI.movePlayer(\'left\')">&lt;</button>';
+    html += '  <button class="dpad-btn" data-dir="right" onclick="GameUI.movePlayer(\'right\')">&gt;</button>';
+    html += '  <button class="dpad-btn" data-dir="down" onclick="GameUI.movePlayer(\'down\')">v</button>';
+    html += '</div>';
+
+    // 출현 몬스터 목록
+    if (mapData.type === 'combat') {
+      html += '<div class="section-title">출현 몬스터</div>';
+      for (var i = 0; i < mapData.monsters.length; i++) {
+        var mId = mapData.monsters[i];
+        var mon = GameState.getMonsterInfo(mId);
+        if (!mon) continue;
+        html += '<div class="area-card" onclick="GameUI.startCombat(\'' + mId + '\')">';
+        html += '  <div class="area-icon" style="background:rgba(255,64,96,0.1);color:var(--accent-red)">' + (mon.icon || 'M') + '</div>';
+        html += '  <div class="area-info">';
+        html += '    <div class="area-name">' + mon.name + (mon.isBoss ? ' [BOSS]' : '') + '</div>';
+        html += '    <div class="area-desc">' + (mon.description || '') + '</div>';
+        html += '    <div class="area-level">Lv.' + mon.level + ' | HP ' + mon.hp + ' | EXP ' + mon.exp + '</div>';
+        html += '  </div>';
+        html += '</div>';
+      }
+    }
+
+    content.innerHTML = html;
+  },
+
+  // --- 전투 화면 (지역 내부) ---
+  renderCombatInArea: function(container, monster) {
+    var html = '';
+    html += '<div class="flex justify-between items-center mb-8">';
+    html += '  <div class="section-title" style="margin:0">전투 중!</div>';
+    html += '</div>';
+
+    html += '<div class="combat-area">';
+    html += '  <div class="monster-display">';
+    html += '    <div class="monster-icon-big">' + (monster.icon || 'M') + '</div>';
+    html += '    <div class="monster-name-big">' + monster.name + '</div>';
+    html += '    <div class="monster-level">Lv.' + monster.level + '</div>';
+
+    var monHp = monster.currentHp !== undefined ? monster.currentHp : monster.hp;
+    var monMaxHp = monster.hp;
+    var hpPct = monMaxHp > 0 ? (Math.max(0, monHp) / monMaxHp * 100) : 0;
+
+    html += '    <div class="monster-hp-bar">';
+    html += '      <div class="monster-hp-track"><div class="monster-hp-fill" style="width:' + hpPct + '%"></div></div>';
+    html += '      <div class="monster-hp-text">' + Math.max(0, monHp) + ' / ' + monMaxHp + '</div>';
+    html += '    </div>';
+    html += '  </div>';
+
+    html += '  <div class="combat-actions">';
+    html += '    <button class="btn btn-danger" onclick="GameUI.fleeCombat()">도망</button>';
+    html += '  </div>';
+    html += '</div>';
+
+    container.innerHTML = html;
+
+    // 전투 로그 영역 표시
+    document.getElementById('combat-log-area').classList.remove('hidden');
+  },
+
+  // --- 전투 화면 갱신 (서버 combatUpdate 이벤트에서 호출) ---
+  renderCombatScreen: function(monster) {
+    var p = GameState.player;
+    if (!p || !p.inCombat) return;
+    var content = document.getElementById('content-area');
+    this.renderCombatInArea(content, monster);
+  },
+
+  // --- 전투 로그 렌더 ---
+  renderCombatLog: function() {
+    var logArea = document.getElementById('combat-log');
+    if (!logArea) return;
+
+    var html = '';
+    for (var i = 0; i < GameState.combatLogs.length; i++) {
+      var entry = GameState.combatLogs[i];
+      var cls = 'log-' + (entry.type || 'hit');
+      html += '<div class="' + cls + '">' + entry.message + '</div>';
+    }
+    logArea.innerHTML = html;
+    logArea.scrollTop = logArea.scrollHeight;
+  },
+
+  // --- 이동 ---
+  movePlayer: function(direction) {
+    GameSocket.move(direction, function(result) {
+      if (result.success) {
+        GameState.updatePlayer(result.player);
+        GameUI.renderExploreArea();
+      } else {
+        GameUI.showToast(result.message, 'error');
+      }
+    });
+  },
+
+  // --- 전투 시작 ---
+  startCombat: function(monsterId) {
+    GameState.clearCombatLogs();
+    GameSocket.startCombat(monsterId, function(result) {
+      if (result.success) {
+        GameState.updatePlayer(result.player);
+        GameUI.updateTopBar();
+        GameUI.renderExploreArea();
+        document.getElementById('combat-log-area').classList.remove('hidden');
+      } else {
+        GameUI.showToast(result.message, 'error');
+      }
+    });
+  },
+
+  // --- 도망 ---
+  fleeCombat: function() {
+    GameSocket.fleeCombat(function(result) {
+      GameState.updatePlayer(result.player);
+      GameUI.updateTopBar();
+      GameUI.showToast(result.message, 'success');
+      document.getElementById('combat-log-area').classList.add('hidden');
+      GameUI.renderExploreArea();
+    });
+  },
+
+  // --- 지역 떠나기 ---
+  leaveArea: function() {
+    GameSocket.leaveArea(function(result) {
+      GameState.updatePlayer(result.player);
+      GameUI.updateTopBar();
+      GameUI.showToast(result.message, 'success');
+      document.getElementById('combat-log-area').classList.add('hidden');
+      GameUI.renderTab('explore');
+    });
+  },
+
+  // ============================================================
+  // 인벤토리 화면
+  // ============================================================
+  renderInventory: function(container) {
+    var p = GameState.player;
+    if (!p) return;
+
+    var html = '';
+
+    // 장비 슬롯
+    html += '<div class="section-title">장비</div>';
+    html += '<div class="equip-grid">';
+    var slots = [
+      { key: 'weapon', label: '무기' },
+      { key: 'helmet', label: '투구' },
+      { key: 'body', label: '갑옷' },
+      { key: 'gloves', label: '장갑' },
+      { key: 'boots', label: '신발' },
+      { key: 'shield', label: '방패' },
+      { key: 'ring', label: '반지' },
+      { key: 'necklace', label: '목걸이' },
+    ];
+
+    for (var i = 0; i < slots.length; i++) {
+      var s = slots[i];
+      var equipped = p.equipment[s.key];
+      var itemInfo = equipped ? GameState.getItemInfo(equipped) : null;
+      var itemName = itemInfo ? itemInfo.name : '없음';
+      var itemClass = itemInfo ? 'equip-slot-item' : 'equip-slot-item equip-slot-empty';
+
+      html += '<div class="equip-slot" onclick="GameUI.onEquipSlotClick(\'' + s.key + '\')">';
+      html += '  <span class="equip-slot-label">' + s.label + '</span>';
+      html += '  <span class="' + itemClass + '">' + itemName + '</span>';
+      html += '</div>';
+    }
+    html += '</div>';
+
+    // 인벤토리 목록
+    html += '<div class="section-title">가방 (' + p.inventory.length + ')</div>';
+
+    if (p.inventory.length === 0) {
+      html += '<div class="empty-state">가방이 비어있습니다.</div>';
+    } else {
+      for (var j = 0; j < p.inventory.length; j++) {
+        var inv = p.inventory[j];
+        var item = GameState.getItemInfo(inv.itemId);
+        if (!item) continue;
+
+        var enhanceText = inv.enhance ? ' +' + inv.enhance : '';
+        html += '<div class="inv-item" onclick="GameUI.onInventoryClick(' + j + ')">';
+        html += '  <div class="inv-item-icon">' + (item.icon || '?') + '</div>';
+        html += '  <div class="inv-item-info">';
+        html += '    <div class="inv-item-name">' + item.name + enhanceText + '</div>';
+        html += '    <div class="inv-item-detail">' + this.getItemStatText(item) + '</div>';
+        html += '  </div>';
+        html += '  <div class="inv-item-qty">x' + inv.quantity + '</div>';
+        html += '</div>';
+      }
+    }
+
+    container.innerHTML = html;
+  },
+
+  // --- 아이템 스탯 텍스트 ---
+  getItemStatText: function(item) {
+    var parts = [];
+    if (item.damage) parts.push('DMG ' + item.damage);
+    if (item.ac) parts.push('AC ' + item.ac);
+    if (item.mr) parts.push('MR ' + item.mr);
+    if (item.magicDamage) parts.push('MDMG ' + item.magicDamage);
+    if (item.effect) {
+      if (item.effect.type === 'healHp') parts.push('HP +' + item.effect.value);
+      if (item.effect.type === 'healMp') parts.push('MP +' + item.effect.value);
+    }
+    return parts.join(' | ') || item.description || '';
+  },
+
+  // --- 장비 슬롯 클릭 (해제) ---
+  onEquipSlotClick: function(slot) {
+    var p = GameState.player;
+    if (!p || !p.equipment[slot]) return;
+
+    var itemInfo = GameState.getItemInfo(p.equipment[slot]);
+    var name = itemInfo ? itemInfo.name : slot;
+    if (confirm(name + '을(를) 해제하시겠습니까?')) {
+      GameSocket.unequipItem(slot, function(result) {
+        GameUI.showToast(result.message, result.success ? 'success' : 'error');
+        if (result.player) {
+          GameState.updatePlayer(result.player);
+          GameUI.updateTopBar();
+          GameUI.renderTab('inventory');
+        }
+      });
+    }
+  },
+
+  // --- 인벤토리 아이템 클릭 ---
+  onInventoryClick: function(index) {
+    var p = GameState.player;
+    if (!p) return;
+    var inv = p.inventory[index];
+    if (!inv) return;
+    var item = GameState.getItemInfo(inv.itemId);
+    if (!item) return;
+
+    var actions = [];
+    if (item.type === 'weapon' || item.type === 'armor' || item.type === 'accessory') {
+      actions.push('장착');
+    }
+    if (item.effect) {
+      actions.push('사용');
+    }
+    actions.push('판매');
+    actions.push('취소');
+
+    var choice = prompt(
+      item.name + '\n' +
+      this.getItemStatText(item) + '\n\n' +
+      '행동을 선택하세요:\n' +
+      actions.map(function(a, i) { return (i + 1) + '. ' + a; }).join('\n')
+    );
+
+    var actionIdx = parseInt(choice) - 1;
+    if (isNaN(actionIdx) || actionIdx < 0 || actionIdx >= actions.length) return;
+
+    var selectedAction = actions[actionIdx];
+    if (selectedAction === '장착') {
+      GameSocket.equipItem(index, function(result) {
+        GameUI.showToast(result.message, result.success ? 'success' : 'error');
+        if (result.player) {
+          GameState.updatePlayer(result.player);
+          GameUI.updateTopBar();
+          GameUI.renderTab('inventory');
+        }
+      });
+    } else if (selectedAction === '사용') {
+      GameSocket.useItem(index, function(result) {
+        GameUI.showToast(result.message, result.success ? 'success' : 'error');
+        if (result.player) {
+          GameState.updatePlayer(result.player);
+          GameUI.updateTopBar();
+          GameUI.renderTab('inventory');
+        }
+      });
+    } else if (selectedAction === '판매') {
+      var sellPrice = item.sellPrice || Math.floor(item.price / 2);
+      if (confirm(item.name + '을(를) 판매하시겠습니까? (' + sellPrice + 'G)')) {
+        GameSocket.sellItem(index, 1, function(result) {
+          GameUI.showToast(result.message, result.success ? 'success' : 'error');
+          if (result.player) {
+            GameState.updatePlayer(result.player);
+            GameUI.updateTopBar();
+            GameUI.renderTab('inventory');
+          }
+        });
+      }
+    }
+  },
+
+  // ============================================================
+  // 어빌리티 화면
+  // ============================================================
+  renderAbilities: function(container) {
+    var p = GameState.player;
+    if (!p) return;
+
+    var html = '';
+
+    // 전투 어빌리티
+    html += '<div class="section-title">전투 어빌리티</div>';
+    var combatAbs = GameState.gameData.abilities;
+    var hasAbility = false;
+
+    for (var abId in p.abilities) {
+      var playerAb = p.abilities[abId];
+      var abInfo = GameState.getAbilityInfo(abId);
+      if (!abInfo) continue;
+      if (abInfo.category === 'life') continue;
+      hasAbility = true;
+
+      var level = playerAb.level || 0;
+      var grade = playerAb.grade || 0;
+      var pct = (level % 1) * 100;
+      var wholeLevel = Math.floor(level);
+
+      html += '<div class="ability-item">';
+      html += '  <div class="ability-icon">' + (abInfo.icon || 'Ab') + '</div>';
+      html += '  <div class="ability-info">';
+      html += '    <div class="ability-name">' + abInfo.name + '</div>';
+      html += '    <div class="ability-level">Lv.' + level.toFixed(2) + ' / 100.00</div>';
+      html += '    <div class="ability-bar-track"><div class="ability-bar-fill" style="width:' + (level) + '%"></div></div>';
+      html += '  </div>';
+
+      if (grade > 0) {
+        html += '  <div class="ability-grade">G' + grade + '</div>';
+      }
+
+      if (level >= 100) {
+        html += '  <button class="btn btn-sm btn-gold" onclick="GameUI.reincarnate(\'' + abId + '\')">환생</button>';
+      }
+
+      html += '</div>';
+    }
+
+    if (!hasAbility) {
+      html += '<div class="empty-state">습득한 전투 어빌리티가 없습니다.\n몬스터를 사냥하면 무기 어빌리티가 성장합니다.</div>';
+    }
+
+    // 생활 어빌리티
+    html += '<div class="section-title mt-8">생활 어빌리티</div>';
+    var hasLifeAb = false;
+    for (var labId in p.abilities) {
+      var labInfo = GameState.getAbilityInfo(labId);
+      if (!labInfo || labInfo.category !== 'life') continue;
+      hasLifeAb = true;
+      var lab = p.abilities[labId];
+
+      html += '<div class="ability-item">';
+      html += '  <div class="ability-icon" style="background:rgba(64,208,112,0.1);color:var(--accent-green)">' + (labInfo.icon || 'L') + '</div>';
+      html += '  <div class="ability-info">';
+      html += '    <div class="ability-name">' + labInfo.name + '</div>';
+      html += '    <div class="ability-level">Lv.' + (lab.level || 0).toFixed(2) + '</div>';
+      html += '    <div class="ability-bar-track"><div class="ability-bar-fill" style="width:' + (lab.level || 0) + '%;background:linear-gradient(90deg,var(--accent-green),#60e090)"></div></div>';
+      html += '  </div>';
+      html += '</div>';
+    }
+
+    if (!hasLifeAb) {
+      html += '<div class="empty-state">습득한 생활 어빌리티가 없습니다.</div>';
+    }
+
+    // 직업 포인트
+    html += '<div class="section-title mt-8">직업 포인트</div>';
+    html += '<div class="card">';
+    html += '  <div class="stat-row"><span class="stat-label">보유 포인트</span><span class="stat-value text-gold">' + (p.jobPoints || 0) + ' / 100</span></div>';
+    html += '  <div class="stat-row"><span class="stat-label">총 어빌리티 성장량</span><span class="stat-value">' + (p.totalAbilityGain || 0).toFixed(2) + '</span></div>';
+    html += '</div>';
+
+    container.innerHTML = html;
+  },
+
+  // --- 환생 ---
+  reincarnate: function(abilityId) {
+    var abInfo = GameState.getAbilityInfo(abilityId);
+    var name = abInfo ? abInfo.name : abilityId;
+    if (confirm(name + ' 어빌리티를 환생하시겠습니까?\n\n레벨이 0으로 초기화되고, 그레이드가 1 올라갑니다.\n해당 무기 물리 데미지 +20')) {
+      GameSocket.reincarnate(abilityId, function(result) {
+        GameUI.showToast(result.message, result.success ? 'success' : 'error');
+        if (result.player) {
+          GameState.updatePlayer(result.player);
+          GameUI.updateTopBar();
+          GameUI.renderTab('abilities');
+        }
+      });
+    }
+  },
+
+  // ============================================================
+  // 상태/정보 화면
+  // ============================================================
+  renderStatus: function(container) {
+    var p = GameState.player;
+    if (!p) return;
+
+    var jobInfo = GameState.getJobInfo(p.job);
+
+    var html = '';
+    html += '<div class="section-title">캐릭터 정보</div>';
+    html += '<div class="card">';
+    html += '  <div class="stat-row"><span class="stat-label">이름</span><span class="stat-value">' + p.username + '</span></div>';
+    html += '  <div class="stat-row"><span class="stat-label">직업</span><span class="stat-value">' + (jobInfo ? jobInfo.name : '초보자') + '</span></div>';
+    html += '  <div class="stat-row"><span class="stat-label">종합 레벨</span><span class="stat-value">' + p.level + '</span></div>';
+    html += '  <div class="stat-row"><span class="stat-label">골드</span><span class="stat-value text-gold">' + p.gold.toLocaleString() + ' G</span></div>';
+    html += '</div>';
+
+    html += '<div class="section-title">능력치</div>';
+    html += '<div class="card">';
+    html += '  <div class="stat-row"><span class="stat-label">HP</span><span class="stat-value">' + p.hp + ' / ' + p.maxHp + '</span></div>';
+    html += '  <div class="stat-row"><span class="stat-label">MP</span><span class="stat-value">' + p.mp + ' / ' + p.maxMp + '</span></div>';
+    html += '  <div class="stat-row"><span class="stat-label">STR (힘)</span><span class="stat-value">' + p.str + '</span></div>';
+    html += '  <div class="stat-row"><span class="stat-label">AGI (민첩)</span><span class="stat-value">' + p.agi + '</span></div>';
+    html += '  <div class="stat-row"><span class="stat-label">VIT (체력)</span><span class="stat-value">' + p.vit + '</span></div>';
+    html += '  <div class="stat-row"><span class="stat-label">INT (지능)</span><span class="stat-value">' + p.int + '</span></div>';
+    html += '  <div class="stat-row"><span class="stat-label">AC (방어력)</span><span class="stat-value">' + p.ac + '</span></div>';
+    html += '  <div class="stat-row"><span class="stat-label">MR (마법방어)</span><span class="stat-value">' + p.mr + '</span></div>';
+    html += '</div>';
+
+    html += '<div class="section-title">회복</div>';
+    html += '<div class="card">';
+    html += '  <div class="stat-row"><span class="stat-label">HP 회복 속도</span><span class="stat-value">' + p.hpRegenSpeed + '초</span></div>';
+    html += '  <div class="stat-row"><span class="stat-label">HP 회복량</span><span class="stat-value">' + p.hpRegenAmount + '</span></div>';
+    html += '  <div class="stat-row"><span class="stat-label">MP 회복 속도</span><span class="stat-value">' + p.mpRegenSpeed + '초</span></div>';
+    html += '  <div class="stat-row"><span class="stat-label">MP 회복량</span><span class="stat-value">' + p.mpRegenAmount + '</span></div>';
+    html += '</div>';
+
+    html += '<div class="section-title">통계</div>';
+    html += '<div class="card">';
+    html += '  <div class="stat-row"><span class="stat-label">처치한 몬스터</span><span class="stat-value">' + (p.stats.monstersKilled || 0) + '</span></div>';
+    html += '  <div class="stat-row"><span class="stat-label">총 획득 골드</span><span class="stat-value text-gold">' + (p.stats.totalGoldEarned || 0).toLocaleString() + ' G</span></div>';
+    html += '</div>';
+
+    html += '<div style="margin-top:16px">';
+    html += '  <button class="btn btn-danger w-full" onclick="GameUI.logout()">로그아웃</button>';
+    html += '</div>';
+
+    container.innerHTML = html;
+  },
+
+  // --- 로그아웃 ---
+  logout: function() {
+    if (confirm('로그아웃 하시겠습니까?')) {
+      GameState.player = null;
+      GameState.isLoggedIn = false;
+      GameState.currentTab = 'town';
+      GameState.clearCombatLogs();
+      document.getElementById('combat-log-area').classList.add('hidden');
+      this.showScreen('screen-login');
+      document.getElementById('login-username').value = '';
+      document.getElementById('login-password').value = '';
+    }
+  },
+};
