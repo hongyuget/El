@@ -1,170 +1,181 @@
 // ============================================================
-// spells.js - 마법 스펠 데이터 (24종)
+// spells.js - 마법 스펠 데이터 (엘란시아 원작 기반 20종)
 // ============================================================
-// 각 스펠은 이름, 타입, MP 소모량, 효과, 최대 레벨 등을 가집니다.
-// 스펠 최대 레벨은 INT 스탯에 의해 결정됩니다 (INT 2당 +1레벨).
+// 각 스펠은 관련 신(어빌리티)에 따라 분류됩니다.
+// 엘, 테스, 브리깃드, 다뉴, 마하, 브라키
 // ============================================================
 
 const SPELLS = {
-  // --- 공격 마법 (8종) ---
-  fireBolt: {
-    id: 'fireBolt', name: '파이어 볼트', type: 'attack', element: 'fire',
-    icon: '[불]', mpCost: 8, baseDamage: 15, damagePerLevel: 5,
-    maxLevel: 10, requiredInt: 5,
-    description: '화염 탄환을 발사합니다.',
+  // --- 엘 (El) 계열 ---
+  remedium: {
+    id: 'remedium', name: '리메듐', god: 'el', relatedAbility: 'elMagic',
+    type: 'heal', icon: '[엘]',
+    mpCost: 6, target: 'select_user',
+    minEffect: 10, maxEffect: 15,
+    maxLevel: 10,
+    description: '체력 10~15 회복',
   },
-  iceBolt: {
-    id: 'iceBolt', name: '아이스 볼트', type: 'attack', element: 'ice',
-    icon: '[빙]', mpCost: 10, baseDamage: 12, damagePerLevel: 6,
-    maxLevel: 10, requiredInt: 5,
-    description: '얼음 탄환을 발사합니다. 감속 효과.',
+  laremedium: {
+    id: 'laremedium', name: '라리메듐', god: 'el', relatedAbility: 'elMagic',
+    type: 'heal', icon: '[엘]',
+    mpCost: 15, target: 'select_user',
+    minEffect: 15, maxEffect: 30,
+    maxLevel: 10,
+    description: '체력 15~30 회복',
   },
-  lightningBolt: {
-    id: 'lightningBolt', name: '라이트닝 볼트', type: 'attack', element: 'lightning',
-    icon: '[뢰]', mpCost: 15, baseDamage: 20, damagePerLevel: 8,
-    maxLevel: 10, requiredInt: 10,
-    description: '강력한 번개를 내리칩니다.',
+  elremedium: {
+    id: 'elremedium', name: '엘리메듐', god: 'el', relatedAbility: 'elMagic',
+    type: 'heal', icon: '[엘]',
+    mpCost: 15, target: 'select_user',
+    minEffect: 30, maxEffect: 40,
+    maxLevel: 10,
+    description: '체력 30~40 회복',
   },
-  fireBall: {
-    id: 'fireBall', name: '파이어볼', type: 'attack', element: 'fire',
-    icon: '[화]', mpCost: 25, baseDamage: 35, damagePerLevel: 10,
-    maxLevel: 10, requiredInt: 15,
-    description: '거대한 화염구를 던집니다.',
+  nap: {
+    id: 'nap', name: '나프', god: 'el', relatedAbility: 'elMagic',
+    type: 'attack', icon: '[엘]',
+    mpCost: -1, target: 'select',
+    special: 'hp_third',
+    maxLevel: 10,
+    description: '상대 체력 1/3 감소 (마력 1/3 소비)',
   },
-  blizzard: {
-    id: 'blizzard', name: '블리자드', type: 'attack', element: 'ice',
-    icon: '[빙]', mpCost: 40, baseDamage: 50, damagePerLevel: 15,
-    maxLevel: 10, requiredInt: 25,
-    description: '넓은 범위에 눈보라를 일으킵니다.',
-  },
-  thunderStorm: {
-    id: 'thunderStorm', name: '썬더스톰', type: 'attack', element: 'lightning',
-    icon: '[뢰]', mpCost: 45, baseDamage: 55, damagePerLevel: 12,
-    maxLevel: 10, requiredInt: 30,
-    description: '번개 폭풍을 일으킵니다.',
-  },
-  meteor: {
-    id: 'meteor', name: '메테오', type: 'attack', element: 'fire',
-    icon: '[화]', mpCost: 80, baseDamage: 100, damagePerLevel: 25,
-    maxLevel: 5, requiredInt: 50,
-    description: '하늘에서 운석을 떨어뜨립니다. 최강의 공격 마법.',
-  },
-  darkArrow: {
-    id: 'darkArrow', name: '다크 애로우', type: 'attack', element: 'dark',
-    icon: '[암]', mpCost: 20, baseDamage: 25, damagePerLevel: 8,
-    maxLevel: 10, requiredInt: 12,
-    description: '어둠의 화살을 발사합니다.',
+  lightArmor: {
+    id: 'lightArmor', name: '빛의갑옷', god: 'el', relatedAbility: 'elMagic',
+    type: 'buff', icon: '[엘]',
+    mpCost: 15, target: 'select',
+    buffEffect: { ac: 10 },
+    maxLevel: 10,
+    description: 'AC(방어력) 10 증가',
   },
 
-  // --- 치유 마법 (5종) ---
-  heal: {
-    id: 'heal', name: '힐', type: 'heal', element: 'holy',
-    icon: '[치]', mpCost: 10, baseHeal: 25, healPerLevel: 10,
-    maxLevel: 10, requiredInt: 5,
-    description: 'HP를 회복합니다.',
+  // --- 테스 (Tes) 계열 ---
+  beneficus: {
+    id: 'beneficus', name: '베네피쿠스', god: 'tes', relatedAbility: 'tesMagic',
+    type: 'debuff', icon: '[테]',
+    mpCost: 8, target: 'select',
+    statusEffect: 'poison',
+    maxLevel: 10,
+    description: '상대 중독 유도',
   },
-  greatHeal: {
-    id: 'greatHeal', name: '그레이트 힐', type: 'heal', element: 'holy',
-    icon: '[치]', mpCost: 25, baseHeal: 60, healPerLevel: 20,
-    maxLevel: 10, requiredInt: 15,
-    description: '더 많은 HP를 회복합니다.',
-  },
-  fullHeal: {
-    id: 'fullHeal', name: '풀 힐', type: 'heal', element: 'holy',
-    icon: '[치]', mpCost: 60, baseHeal: 200, healPerLevel: 50,
-    maxLevel: 5, requiredInt: 35,
-    description: 'HP를 대량 회복합니다.',
-  },
-  manaRecovery: {
-    id: 'manaRecovery', name: '마나 리커버리', type: 'heal', element: 'arcane',
-    icon: '[마]', mpCost: 0, baseHeal: 15, healPerLevel: 5,
-    maxLevel: 10, requiredInt: 10, healType: 'mp',
-    description: 'MP를 소량 회복합니다. (MP 소모 없음)',
-  },
-  resurrection: {
-    id: 'resurrection', name: '리저렉션', type: 'heal', element: 'holy',
-    icon: '[치]', mpCost: 100, baseHeal: 0, healPerLevel: 0,
-    maxLevel: 3, requiredInt: 40,
-    description: '전투 불능 상태에서 부활합니다. 비숍 전용.',
-  },
-
-  // --- 버프 마법 (6종) ---
-  bless: {
-    id: 'bless', name: '블레스', type: 'buff', element: 'holy',
-    icon: '[축]', mpCost: 15, duration: 60,
-    effect: { str: 2, agi: 2 }, effectPerLevel: { str: 1, agi: 1 },
-    maxLevel: 10, requiredInt: 8,
-    description: 'STR과 AGI를 일시적으로 증가시킵니다.',
-  },
-  shield: {
-    id: 'shield', name: '실드', type: 'buff', element: 'arcane',
-    icon: '[방]', mpCost: 12, duration: 60,
-    effect: { ac: 3 }, effectPerLevel: { ac: 1 },
-    maxLevel: 10, requiredInt: 6,
-    description: '마법의 방패로 AC를 증가시킵니다.',
-  },
-  haste: {
-    id: 'haste', name: '헤이스트', type: 'buff', element: 'arcane',
-    icon: '[속]', mpCost: 20, duration: 45,
-    effect: { agi: 5 }, effectPerLevel: { agi: 2 },
-    maxLevel: 10, requiredInt: 12,
-    description: '이동 속도와 공격 속도를 높입니다.',
-  },
-  magicArmor: {
-    id: 'magicArmor', name: '매직 아머', type: 'buff', element: 'arcane',
-    icon: '[방]', mpCost: 25, duration: 60,
-    effect: { mr: 5 }, effectPerLevel: { mr: 2 },
-    maxLevel: 10, requiredInt: 15,
-    description: '마법 방어력을 증가시킵니다.',
-  },
-  might: {
-    id: 'might', name: '마이트', type: 'buff', element: 'holy',
-    icon: '[힘]', mpCost: 18, duration: 60,
-    effect: { str: 5 }, effectPerLevel: { str: 2 },
-    maxLevel: 10, requiredInt: 10,
-    description: 'STR을 크게 증가시킵니다.',
-  },
-  wisdom: {
-    id: 'wisdom', name: '위즈덤', type: 'buff', element: 'holy',
-    icon: '[지]', mpCost: 18, duration: 60,
-    effect: { int: 5 }, effectPerLevel: { int: 2 },
-    maxLevel: 10, requiredInt: 10,
-    description: 'INT를 크게 증가시킵니다.',
-  },
-
-  // --- 디버프/유틸 마법 (5종) ---
-  poison: {
-    id: 'poison', name: '포이즌', type: 'debuff', element: 'dark',
-    icon: '[독]', mpCost: 12, duration: 30,
-    effect: { dot: 3 }, effectPerLevel: { dot: 2 },
-    maxLevel: 10, requiredInt: 8,
-    description: '대상에게 독을 겁니다. 지속 피해.',
-  },
-  slow: {
-    id: 'slow', name: '슬로우', type: 'debuff', element: 'ice',
-    icon: '[감]', mpCost: 10, duration: 20,
-    effect: { agi: -3 }, effectPerLevel: { agi: -1 },
-    maxLevel: 10, requiredInt: 7,
-    description: '대상의 이동 속도를 감소시킵니다.',
+  paras: {
+    id: 'paras', name: '파라스', god: 'tes', relatedAbility: 'tesMagic',
+    type: 'debuff', icon: '[테]',
+    mpCost: 6, target: 'select',
+    statusEffect: 'paralysis',
+    maxLevel: 10,
+    description: '상대 마비 유도',
   },
   curse: {
-    id: 'curse', name: '커스', type: 'debuff', element: 'dark',
-    icon: '[저]', mpCost: 20, duration: 30,
-    effect: { str: -3, agi: -3 }, effectPerLevel: { str: -1, agi: -1 },
-    maxLevel: 10, requiredInt: 15,
-    description: '대상의 능력치를 저하시킵니다.',
+    id: 'curse', name: '저주', god: 'tes', relatedAbility: 'tesMagic',
+    type: 'debuff', icon: '[테]',
+    mpCost: 20, target: 'select',
+    debuffEffect: { str: -5, agi: -5, vit: -5, int: -5 },
+    maxLevel: 10,
+    description: '모든 능력치 5 감소',
   },
-  teleport: {
-    id: 'teleport', name: '텔레포트', type: 'utility', element: 'arcane',
-    icon: '[이]', mpCost: 30,
-    maxLevel: 3, requiredInt: 20,
-    description: '마을로 즉시 귀환합니다.',
+
+  // --- 브리깃드 (Brigid) 계열 ---
+  briss: {
+    id: 'briss', name: '브리스', god: 'brigid', relatedAbility: 'brigidMagic',
+    type: 'attack', icon: '[브]',
+    mpCost: 7, target: 'select',
+    minEffect: 36, maxEffect: 82,
+    maxLevel: 10,
+    description: '체력 36~82 감소',
   },
-  detect: {
-    id: 'detect', name: '디텍트', type: 'utility', element: 'arcane',
-    icon: '[탐]', mpCost: 8,
-    maxLevel: 5, requiredInt: 5,
-    description: '주변의 숨겨진 몬스터나 아이템을 감지합니다.',
+  pasti: {
+    id: 'pasti', name: '파스티', god: 'brigid', relatedAbility: 'brigidMagic',
+    type: 'attack', icon: '[브]',
+    mpCost: 5, target: 'ground',
+    special: 'fire_trap',
+    maxLevel: 10,
+    description: '밟으면 불이 붙는 함정 설치',
+  },
+
+  // --- 다뉴 (Danu) 계열 ---
+  dara: {
+    id: 'dara', name: '다라', god: 'danu', relatedAbility: 'danuMagic',
+    type: 'attack', icon: '[다]',
+    mpCost: 4, target: 'select',
+    minEffect: 28, maxEffect: 57,
+    maxLevel: 10,
+    description: '체력 28~57 감소',
+  },
+  brel: {
+    id: 'brel', name: '브렐', god: 'danu', relatedAbility: 'danuMagic',
+    type: 'utility', icon: '[다]',
+    mpCost: 0, target: 'self',
+    special: 'hp_to_mp',
+    maxLevel: 10,
+    description: '체력을 마력으로 전환',
+  },
+  brema: {
+    id: 'brema', name: '브레마', god: 'danu', relatedAbility: 'danuMagic',
+    type: 'utility', icon: '[다]',
+    mpCost: 0, target: 'self',
+    special: 'mp_to_hp',
+    maxLevel: 10,
+    description: '마력을 체력으로 전환',
+  },
+  waterArmor: {
+    id: 'waterArmor', name: '물의갑옷', god: 'danu', relatedAbility: 'danuMagic',
+    type: 'buff', icon: '[다]',
+    mpCost: 70, target: 'select',
+    buffEffect: { ac: 7 },
+    maxLevel: 10,
+    description: 'AC(방어력) 7 증가',
+  },
+  slowDown: {
+    id: 'slowDown', name: '감속', god: 'danu', relatedAbility: 'danuMagic',
+    type: 'debuff', icon: '[다]',
+    mpCost: 100, target: 'select',
+    debuffEffect: { agi_percent: -50 },
+    maxLevel: 10,
+    description: '상대 AGI 50% 감소',
+  },
+
+  // --- 마하 (Maha) 계열 ---
+  mass: {
+    id: 'mass', name: '마스', god: 'maha', relatedAbility: 'mahaMagic',
+    type: 'attack', icon: '[마]',
+    mpCost: 8, target: 'select_aoe8',
+    minEffect: 18, maxEffect: 44,
+    maxLevel: 10,
+    description: '체력 18~44 감소 (주변 8칸)',
+  },
+  lac: {
+    id: 'lac', name: '라크', god: 'maha', relatedAbility: 'mahaMagic',
+    type: 'attack', icon: '[마]',
+    mpCost: 5, target: 'select',
+    special: 'dot',
+    maxLevel: 10,
+    description: '일정 시간 지속 체력 감소',
+  },
+  lightning: {
+    id: 'lightning', name: '번개', god: 'maha', relatedAbility: 'mahaMagic',
+    type: 'attack', icon: '[마]',
+    mpCost: 50, target: 'select_aoe8',
+    minEffect: 1, maxEffect: 5,
+    maxLevel: 10,
+    description: '체력 1~5 감소 (주변 8칸)',
+  },
+
+  // --- 브라키 (Braki) 계열 ---
+  suki: {
+    id: 'suki', name: '슈키', god: 'braki', relatedAbility: 'brakiMagic',
+    type: 'attack', icon: '[라]',
+    mpCost: 6, target: 'select',
+    minEffect: 32, maxEffect: 69,
+    maxLevel: 10,
+    description: '체력 32~69 감소',
+  },
+  stoneSkin: {
+    id: 'stoneSkin', name: '스톤스킨', god: 'braki', relatedAbility: 'brakiMagic',
+    type: 'buff', icon: '[라]',
+    mpCost: 300, target: 'select',
+    buffEffect: { ac_percent: 10 },
+    maxLevel: 10,
+    description: 'AC(방어력) 10% 증가',
   },
 };
 

@@ -1100,52 +1100,64 @@ var GameUI = {
     html += '  <button class="btn btn-sm" onclick="GameUI.openStatusMenu()" style="font-size:11px">목록</button>';
     html += '</div>';
 
-    var typeGroups = {
-      attack: { label: '공격 마법', icon: '[공]', list: [] },
-      heal: { label: '치유 마법', icon: '[치]', list: [] },
-      buff: { label: '버프 마법', icon: '[축]', list: [] },
-      debuff: { label: '디버프 마법', icon: '[저]', list: [] },
-      utility: { label: '유틸 마법', icon: '[유]', list: [] },
-    };
+    var godGroups = [
+      { key: 'el',     label: '엘 (El)',         color: '#ffd700', bg: 'rgba(255,215,0,0.10)' },
+      { key: 'tes',    label: '테스 (Tes)',       color: '#a25ddc', bg: 'rgba(162,93,220,0.10)' },
+      { key: 'brigid', label: '브리깃드 (Brigid)', color: '#ff6b3d', bg: 'rgba(255,107,61,0.10)' },
+      { key: 'danu',   label: '다뉴 (Danu)',      color: '#4a9fff', bg: 'rgba(74,159,255,0.10)' },
+      { key: 'maha',   label: '마하 (Maha)',      color: '#2ed573', bg: 'rgba(46,213,115,0.10)' },
+      { key: 'braki',  label: '브라키 (Braki)',    color: '#c4956a', bg: 'rgba(196,149,106,0.10)' },
+    ];
 
+    var grouped = {};
     for (var sId in spells) {
       var sp = spells[sId];
-      var grp = typeGroups[sp.type];
-      if (grp) grp.list.push(sp);
+      var gKey = sp.god || 'etc';
+      if (!grouped[gKey]) grouped[gKey] = [];
+      grouped[gKey].push(sp);
     }
 
-    var typeKeys = ['attack', 'heal', 'buff', 'debuff', 'utility'];
-    for (var ti = 0; ti < typeKeys.length; ti++) {
-      var grp = typeGroups[typeKeys[ti]];
-      if (grp.list.length === 0) continue;
+    var typeLabels = { attack: '공격', heal: '회복', buff: '버프', debuff: '디버프', utility: '유틸' };
 
-      html += '<div class="ability-cat-label">' + grp.label + '</div>';
-      for (var si = 0; si < grp.list.length; si++) {
-        var spell = grp.list[si];
+    for (var gi = 0; gi < godGroups.length; gi++) {
+      var god = godGroups[gi];
+      var list = grouped[god.key];
+      if (!list || list.length === 0) continue;
+
+      html += '<div class="ability-cat-label" style="color:' + god.color + '">' + god.label + '</div>';
+
+      for (var si = 0; si < list.length; si++) {
+        var spell = list[si];
         var playerSpell = (p.spells && p.spells[spell.id]) ? p.spells[spell.id] : null;
         var spLevel = playerSpell ? (playerSpell.level || 0) : 0;
-        var canUse = (p.int || 0) >= (spell.requiredInt || 0);
 
-        var iconColor = canUse ? 'var(--accent-purple)' : 'var(--text-dim)';
-        var iconBg = canUse ? 'rgba(162,93,220,0.12)' : 'rgba(255,255,255,0.04)';
+        var typeTag = typeLabels[spell.type] || spell.type;
 
-        html += '<div class="ab-card" style="' + (!canUse ? 'opacity:0.5' : '') + '">';
-        html += '  <div class="ab-icon-box" style="background:' + iconBg + '">';
-        html += '    <span class="ab-icon-letter" style="color:' + iconColor + '">' + (spell.icon ? spell.icon.replace('[','').replace(']','') : 'S') + '</span>';
+        var targetLabel = '';
+        if (spell.target === 'self') targetLabel = '자신';
+        else if (spell.target === 'select_user') targetLabel = '선택(유저)';
+        else if (spell.target === 'select_aoe8') targetLabel = '주변 8칸';
+        else if (spell.target === 'ground') targetLabel = '발밑';
+        else targetLabel = '선택';
+
+        var mpLabel = spell.mpCost === -1 ? 'MP 특수' : (spell.mpCost === 0 ? 'MP 0' : 'MP ' + spell.mpCost);
+
+        html += '<div class="ab-card">';
+        html += '  <div class="ab-icon-box" style="background:' + god.bg + '">';
+        html += '    <span class="ab-icon-letter" style="color:' + god.color + '">' + (spell.icon ? spell.icon.replace('[','').replace(']','') : 'S') + '</span>';
         html += '  </div>';
         html += '  <div class="ab-card-body">';
         html += '    <div class="ab-card-top">';
-        html += '      <span class="ab-grade-badge" style="background:rgba(162,93,220,0.15);color:var(--accent-purple)">Lv.' + spLevel + '/' + spell.maxLevel + '</span>';
+        html += '      <span class="ab-grade-badge" style="background:' + god.bg + ';color:' + god.color + '">' + typeTag + '</span>';
         html += '      <span class="ab-card-name">' + spell.name + '</span>';
+        html += '      <span style="margin-left:auto;font-size:10px;font-weight:700;color:var(--text-dim)">Lv.' + spLevel + '</span>';
         html += '    </div>';
         html += '    <div class="ab-card-bottom">';
         html += '      <span class="ab-level-label" style="letter-spacing:0">' + spell.description + '</span>';
         html += '    </div>';
-        html += '    <div style="display:flex;gap:10px;font-size:10px;color:var(--text-dim);margin-top:2px">';
-        html += '      <span>MP ' + spell.mpCost + '</span>';
-        html += '      <span>INT ' + spell.requiredInt + '이상</span>';
-        if (spell.baseDamage) html += '      <span>데미지 ' + spell.baseDamage + '+' + spell.damagePerLevel + '/Lv</span>';
-        if (spell.baseHeal) html += '      <span>회복 ' + spell.baseHeal + '+' + spell.healPerLevel + '/Lv</span>';
+        html += '    <div style="display:flex;gap:8px;font-size:10px;color:var(--text-dim);margin-top:2px;flex-wrap:wrap">';
+        html += '      <span>' + mpLabel + '</span>';
+        html += '      <span>범위: ' + targetLabel + '</span>';
         html += '    </div>';
         html += '  </div>';
         html += '</div>';
