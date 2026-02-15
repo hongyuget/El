@@ -146,7 +146,7 @@
     "hpRegenAmount": 1,
     "mpRegenSpeed": 10,
     "mpRegenAmount": 1,
-    "gold": 53,
+    "gold": 58,
     "exp": 0,
     "equipment": {
       "helmet": null,
@@ -171,29 +171,26 @@
     "abilities": {
       "swordsmanship": {
         "level": 0,
-        "count": 1,
+        "count": 2,
         "grade": 0
       }
     },
     "spells": {},
     "jobPoints": 0,
     "totalAbilityGain": 0,
-    "currentArea": "trainingForest",
-    "position": {
-      "x": 1,
-      "y": 3
-    },
+    "currentArea": null,
+    "position": null,
     "inCombat": false,
     "combatTarget": null,
     "guild": null,
     "stats": {
-      "monstersKilled": 1,
+      "monstersKilled": 2,
       "totalDamageDealt": 0,
-      "totalGoldEarned": 3,
+      "totalGoldEarned": 8,
       "playTime": 0
     },
     "createdAt": 1771139608298,
-    "lastLogin": 1771152211580
+    "lastLogin": 1771154182596
   },
   "테스트직업02": {
     "username": "테스트직업02",
@@ -312,6 +309,6 @@
       "playTime": 0
     },
     "createdAt": 1771149159014,
-    "lastLogin": 1771152443791
+    "lastLogin": 1771155045751
   }
 }

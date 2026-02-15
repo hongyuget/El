@@ -786,6 +786,9 @@ var GameUI = {
     html += '  <div class="stat-row"><span class="stat-label">MP 회복량</span><span class="stat-value">' + p.mpRegenAmount + '</span></div>';
     html += '</div>';
 
+    html += '<div class="section-title">어빌리티 현황</div>';
+    html += this.renderAbilityOverview(p);
+
     html += '<div class="section-title">통계</div>';
     html += '<div class="card">';
     html += '  <div class="stat-row"><span class="stat-label">처치한 몬스터</span><span class="stat-value">' + (p.stats.monstersKilled || 0) + '</span></div>';
@@ -797,6 +800,82 @@ var GameUI = {
     html += '</div>';
 
     container.innerHTML = html;
+  },
+
+  renderAbilityOverview: function(p) {
+    var abilities = GameState.gameData ? GameState.gameData.abilities : {};
+    var categories = [
+      { key: 'weapon', label: '전투 어빌리티', icon: 'W' },
+      { key: 'magic', label: '마법 어빌리티', icon: 'M' },
+      { key: 'spell', label: '주문 어빌리티', icon: 'S' },
+      { key: 'exploration', label: '탐험 어빌리티', icon: 'E' },
+      { key: 'gathering', label: '채집 어빌리티', icon: 'G' },
+      { key: 'social', label: '사회 어빌리티', icon: 'T' },
+      { key: 'crafting', label: '제작 어빌리티', icon: 'C' },
+    ];
+
+    var grouped = {};
+    for (var aId in abilities) {
+      var ab = abilities[aId];
+      var cat = ab.category || 'other';
+      if (!grouped[cat]) grouped[cat] = [];
+      grouped[cat].push(ab);
+    }
+
+    var html = '';
+    for (var ci = 0; ci < categories.length; ci++) {
+      var cat = categories[ci];
+      var abList = grouped[cat.key];
+      if (!abList || abList.length === 0) continue;
+
+      html += '<div class="ability-cat-label">' + cat.label + '</div>';
+      for (var ai = 0; ai < abList.length; ai++) {
+        var abInfo = abList[ai];
+        var playerAb = (p.abilities && p.abilities[abInfo.id]) ? p.abilities[abInfo.id] : null;
+        var level = playerAb ? playerAb.level : 0;
+        var grade = playerAb ? (playerAb.grade || 0) : 0;
+        var levelStr = level.toFixed(2);
+        var pct = level;
+
+        var gradeLabel = '';
+        if (grade >= 8) gradeLabel = 'EXCEL';
+        else if (grade >= 5) gradeLabel = 'SOLVE';
+        else if (grade >= 1) gradeLabel = grade + 'G';
+
+        var barColor = 'var(--accent-red)';
+        if (grade >= 8) barColor = 'var(--accent-gold)';
+        else if (grade >= 5) barColor = 'var(--accent-blue)';
+        else if (grade >= 1) barColor = 'var(--accent-green)';
+
+        html += '<div class="ab-card">';
+        html += '  <div class="ab-icon-box" style="background:rgba(255,255,255,0.06)">';
+        html += '    <span class="ab-icon-letter">' + cat.icon + '</span>';
+        html += '  </div>';
+        html += '  <div class="ab-card-body">';
+        html += '    <div class="ab-card-top">';
+        html += '      <span class="ab-grade-badge">' + (grade > 0 ? grade + 'G' : '0G') + '</span>';
+        html += '      <span class="ab-card-name">' + abInfo.name + '</span>';
+        html += '    </div>';
+        html += '    <div class="ab-card-bottom">';
+        html += '      <span class="ab-level-label">LEVEL</span>';
+        html += '      <span class="ab-level-value">' + levelStr + '</span>';
+        html += '    </div>';
+        html += '    <div class="ab-bar-track">';
+        html += '      <div class="ab-bar-fill" style="width:' + pct + '%;background:' + barColor + '"></div>';
+        html += '    </div>';
+        if (gradeLabel) {
+          html += '    <div class="ab-grade-tag" style="color:' + barColor + '">' + gradeLabel + '</div>';
+        }
+        html += '  </div>';
+        html += '</div>';
+      }
+    }
+
+    if (html === '') {
+      html = '<div class="empty-state">아직 습득한 어빌리티가 없습니다.</div>';
+    }
+
+    return html;
   },
 
   // ============================================================
