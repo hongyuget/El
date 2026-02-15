@@ -924,6 +924,95 @@ html, body {
 }
 
 /* ============================================================ */
+/* 슬라이드업 메뉴                                                 */
+/* ============================================================ */
+.slideup-overlay {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.55);
+  z-index: 90;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+.slideup-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.slideup-panel {
+  position: fixed;
+  bottom: 0; left: 0;
+  width: 100%;
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border-color);
+  border-radius: 16px 16px 0 0;
+  z-index: 91;
+  transform: translateY(100%);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+}
+.slideup-panel.open {
+  transform: translateY(0);
+}
+.slideup-handle {
+  width: 36px;
+  height: 4px;
+  background: rgba(255,255,255,0.15);
+  border-radius: 2px;
+  margin: 10px auto 6px;
+}
+.slideup-title {
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  padding: 4px 0 10px;
+}
+.slideup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 0 16px 12px;
+}
+.slideup-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 18px 10px;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.slideup-btn:active {
+  background: var(--bg-card-hover);
+  transform: scale(0.97);
+}
+.slideup-btn-icon {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  font-size: 18px;
+  font-weight: 800;
+}
+.slideup-btn-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+}
+.slideup-btn-desc {
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+/* ============================================================ */
 /* 어빌리티 카드 (정보 탭)                                          */
 /* ============================================================ */
 .ability-cat-label {

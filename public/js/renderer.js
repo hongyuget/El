@@ -67,12 +67,16 @@ var GameUI = {
       navBtns[i].classList.toggle('active', navBtns[i].getAttribute('data-tab') === tabId);
     }
 
+    if (tabId === 'status') {
+      this.openStatusMenu();
+      return;
+    }
+
     switch (tabId) {
       case 'town': this.renderTown(content); break;
       case 'explore': this.renderExplore(content); break;
       case 'inventory': this.renderInventory(content); break;
       case 'abilities': this.renderAbilities(content); break;
-      case 'status': this.renderStatus(content); break;
       case 'enhance': this.renderEnhance(content); break;
       case 'craft': this.renderCraft(content); break;
       case 'guild': this.renderGuild(content); break;
@@ -749,16 +753,52 @@ var GameUI = {
   },
 
   // ============================================================
-  // 상태/정보 화면
+  // 정보 슬라이드업 메뉴
   // ============================================================
-  renderStatus: function(container) {
+  openStatusMenu: function() {
+    document.getElementById('slideup-overlay').classList.add('open');
+    document.getElementById('slideup-panel').classList.add('open');
+  },
+
+  closeStatusMenu: function() {
+    document.getElementById('slideup-overlay').classList.remove('open');
+    document.getElementById('slideup-panel').classList.remove('open');
+  },
+
+  openStatusSub: function(subId) {
+    this.closeStatusMenu();
+    var content = document.getElementById('content-area');
+    GameState.currentTab = 'status';
+    GameState.currentSubScreen = subId;
+
+    var navBtns = document.querySelectorAll('.nav-btn');
+    for (var i = 0; i < navBtns.length; i++) {
+      navBtns[i].classList.toggle('active', navBtns[i].getAttribute('data-tab') === 'status');
+    }
+
+    switch (subId) {
+      case 'myinfo': this.renderMyInfo(content); break;
+      case 'jobs': this.renderJobs(content); break;
+      case 'abilities': this.renderAbilitiesStatus(content); break;
+      case 'spells': this.renderSpells(content); break;
+    }
+  },
+
+  // ============================================================
+  // 내정보 화면
+  // ============================================================
+  renderMyInfo: function(container) {
     var p = GameState.player;
     if (!p) return;
 
     var jobInfo = GameState.getJobInfo(p.job);
 
     var html = '';
-    html += '<div class="section-title">캐릭터 정보</div>';
+    html += '<div class="flex justify-between items-center mb-8">';
+    html += '  <div class="section-title" style="margin:0">내정보</div>';
+    html += '  <button class="btn btn-sm" onclick="GameUI.openStatusMenu()" style="font-size:11px">목록</button>';
+    html += '</div>';
+
     html += '<div class="card">';
     html += '  <div class="stat-row"><span class="stat-label">이름</span><span class="stat-value">' + p.username + '</span></div>';
     html += '  <div class="stat-row"><span class="stat-label">직업</span><span class="stat-value">' + (jobInfo ? jobInfo.name : '초보자') + '</span></div>';
@@ -786,9 +826,6 @@ var GameUI = {
     html += '  <div class="stat-row"><span class="stat-label">MP 회복량</span><span class="stat-value">' + p.mpRegenAmount + '</span></div>';
     html += '</div>';
 
-    html += '<div class="section-title">어빌리티 현황</div>';
-    html += this.renderAbilityOverview(p);
-
     html += '<div class="section-title">통계</div>';
     html += '<div class="card">';
     html += '  <div class="stat-row"><span class="stat-label">처치한 몬스터</span><span class="stat-value">' + (p.stats.monstersKilled || 0) + '</span></div>';
@@ -798,6 +835,178 @@ var GameUI = {
     html += '<div style="margin-top:16px">';
     html += '  <button class="btn btn-danger w-full" onclick="GameUI.logout()">로그아웃</button>';
     html += '</div>';
+
+    container.innerHTML = html;
+  },
+
+  // ============================================================
+  // 직업 화면
+  // ============================================================
+  renderJobs: function(container) {
+    var p = GameState.player;
+    if (!p) return;
+
+    var jobs = GameState.gameData ? GameState.gameData.jobs : {};
+    var jobInfo = GameState.getJobInfo(p.job);
+
+    var html = '';
+    html += '<div class="flex justify-between items-center mb-8">';
+    html += '  <div class="section-title" style="margin:0">직업</div>';
+    html += '  <button class="btn btn-sm" onclick="GameUI.openStatusMenu()" style="font-size:11px">목록</button>';
+    html += '</div>';
+
+    html += '<div class="card">';
+    html += '  <div class="stat-row"><span class="stat-label">현재 직업</span><span class="stat-value">' + (jobInfo ? jobInfo.name : '초보자') + '</span></div>';
+    html += '  <div class="stat-row"><span class="stat-label">직업 포인트</span><span class="stat-value text-gold">' + (p.jobPoints || 0) + ' pt</span></div>';
+    html += '</div>';
+
+    var tierGroups = {};
+    for (var jId in jobs) {
+      var j = jobs[jId];
+      var t = j.tier || 0;
+      if (!tierGroups[t]) tierGroups[t] = [];
+      tierGroups[t].push(j);
+    }
+
+    var tierLabels = ['기본', '1차 직업', '2차 직업', '3차 직업', '4차 직업'];
+
+    for (var tier = 0; tier <= 4; tier++) {
+      var group = tierGroups[tier];
+      if (!group || group.length === 0) continue;
+
+      html += '<div class="section-title">' + (tierLabels[tier] || tier + '차') + '</div>';
+      for (var gi = 0; gi < group.length; gi++) {
+        var job = group[gi];
+        var isCurrent = (p.job === job.id);
+        var borderStyle = isCurrent ? 'border-color:var(--accent-gold)' : '';
+
+        var relatedAbilities = job.abilities || [];
+        var totalAbLevel = 0;
+        for (var ai = 0; ai < relatedAbilities.length; ai++) {
+          var pAb = p.abilities && p.abilities[relatedAbilities[ai]];
+          if (pAb) totalAbLevel += pAb.level;
+        }
+
+        html += '<div class="ab-card" style="' + borderStyle + '">';
+        html += '  <div class="ab-icon-box" style="background:rgba(240,192,64,0.08)">';
+        html += '    <span class="ab-icon-letter" style="color:' + (isCurrent ? 'var(--accent-gold)' : 'var(--text-dim)') + '">' + (job.icon ? job.icon.replace('[','').replace(']','') : 'J') + '</span>';
+        html += '  </div>';
+        html += '  <div class="ab-card-body">';
+        html += '    <div class="ab-card-top">';
+        if (isCurrent) {
+          html += '      <span class="ab-grade-badge" style="background:rgba(240,192,64,0.2)">현재</span>';
+        }
+        html += '      <span class="ab-card-name">' + job.name + '</span>';
+        html += '    </div>';
+        html += '    <div class="ab-card-bottom">';
+        html += '      <span class="ab-level-label">' + job.description + '</span>';
+        html += '    </div>';
+        if (relatedAbilities.length > 0) {
+          html += '    <div style="font-size:10px;color:var(--text-dim);margin-top:2px">';
+          var abNames = [];
+          for (var abi = 0; abi < relatedAbilities.length; abi++) {
+            var abData = GameState.getAbilityInfo(relatedAbilities[abi]);
+            if (abData) abNames.push(abData.name);
+          }
+          html += '관련: ' + abNames.join(', ');
+          html += '    </div>';
+        }
+        html += '  </div>';
+        html += '</div>';
+      }
+    }
+
+    container.innerHTML = html;
+  },
+
+  // ============================================================
+  // 어빌리티 화면
+  // ============================================================
+  renderAbilitiesStatus: function(container) {
+    var p = GameState.player;
+    if (!p) return;
+
+    var html = '';
+    html += '<div class="flex justify-between items-center mb-8">';
+    html += '  <div class="section-title" style="margin:0">어빌리티</div>';
+    html += '  <button class="btn btn-sm" onclick="GameUI.openStatusMenu()" style="font-size:11px">목록</button>';
+    html += '</div>';
+
+    html += this.renderAbilityOverview(p);
+
+    container.innerHTML = html;
+  },
+
+  // ============================================================
+  // 스펠 화면
+  // ============================================================
+  renderSpells: function(container) {
+    var p = GameState.player;
+    if (!p) return;
+
+    var spells = GameState.gameData ? GameState.gameData.spells : {};
+
+    var html = '';
+    html += '<div class="flex justify-between items-center mb-8">';
+    html += '  <div class="section-title" style="margin:0">스펠</div>';
+    html += '  <button class="btn btn-sm" onclick="GameUI.openStatusMenu()" style="font-size:11px">목록</button>';
+    html += '</div>';
+
+    var typeGroups = {
+      attack: { label: '공격 마법', icon: '[공]', list: [] },
+      heal: { label: '치유 마법', icon: '[치]', list: [] },
+      buff: { label: '버프 마법', icon: '[축]', list: [] },
+      debuff: { label: '디버프 마법', icon: '[저]', list: [] },
+      utility: { label: '유틸 마법', icon: '[유]', list: [] },
+    };
+
+    for (var sId in spells) {
+      var sp = spells[sId];
+      var grp = typeGroups[sp.type];
+      if (grp) grp.list.push(sp);
+    }
+
+    var typeKeys = ['attack', 'heal', 'buff', 'debuff', 'utility'];
+    for (var ti = 0; ti < typeKeys.length; ti++) {
+      var grp = typeGroups[typeKeys[ti]];
+      if (grp.list.length === 0) continue;
+
+      html += '<div class="ability-cat-label">' + grp.label + '</div>';
+      for (var si = 0; si < grp.list.length; si++) {
+        var spell = grp.list[si];
+        var playerSpell = (p.spells && p.spells[spell.id]) ? p.spells[spell.id] : null;
+        var spLevel = playerSpell ? (playerSpell.level || 0) : 0;
+        var canUse = (p.int || 0) >= (spell.requiredInt || 0);
+
+        var iconColor = canUse ? 'var(--accent-purple)' : 'var(--text-dim)';
+        var iconBg = canUse ? 'rgba(162,93,220,0.12)' : 'rgba(255,255,255,0.04)';
+
+        html += '<div class="ab-card" style="' + (!canUse ? 'opacity:0.5' : '') + '">';
+        html += '  <div class="ab-icon-box" style="background:' + iconBg + '">';
+        html += '    <span class="ab-icon-letter" style="color:' + iconColor + '">' + (spell.icon ? spell.icon.replace('[','').replace(']','') : 'S') + '</span>';
+        html += '  </div>';
+        html += '  <div class="ab-card-body">';
+        html += '    <div class="ab-card-top">';
+        html += '      <span class="ab-grade-badge" style="background:rgba(162,93,220,0.15);color:var(--accent-purple)">Lv.' + spLevel + '/' + spell.maxLevel + '</span>';
+        html += '      <span class="ab-card-name">' + spell.name + '</span>';
+        html += '    </div>';
+        html += '    <div class="ab-card-bottom">';
+        html += '      <span class="ab-level-label" style="letter-spacing:0">' + spell.description + '</span>';
+        html += '    </div>';
+        html += '    <div style="display:flex;gap:10px;font-size:10px;color:var(--text-dim);margin-top:2px">';
+        html += '      <span>MP ' + spell.mpCost + '</span>';
+        html += '      <span>INT ' + spell.requiredInt + '이상</span>';
+        if (spell.baseDamage) html += '      <span>데미지 ' + spell.baseDamage + '+' + spell.damagePerLevel + '/Lv</span>';
+        if (spell.baseHeal) html += '      <span>회복 ' + spell.baseHeal + '+' + spell.healPerLevel + '/Lv</span>';
+        html += '    </div>';
+        html += '  </div>';
+        html += '</div>';
+      }
+    }
+
+    if (html.indexOf('ab-card') === -1) {
+      html += '<div class="empty-state">스펠 데이터를 불러오는 중...</div>';
+    }
 
     container.innerHTML = html;
   },

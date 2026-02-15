@@ -110,6 +110,35 @@
 
   </div>
 
+  <!-- 정보 슬라이드업 메뉴 -->
+  <div id="slideup-overlay" class="slideup-overlay" onclick="GameUI.closeStatusMenu()"></div>
+  <div id="slideup-panel" class="slideup-panel">
+    <div class="slideup-handle"></div>
+    <div class="slideup-title">정보</div>
+    <div class="slideup-grid">
+      <div class="slideup-btn" onclick="GameUI.openStatusSub('myinfo')">
+        <div class="slideup-btn-icon" style="background:rgba(74,125,255,0.12);color:var(--accent-blue)">i</div>
+        <div class="slideup-btn-label">내정보</div>
+        <div class="slideup-btn-desc">능력치 상태</div>
+      </div>
+      <div class="slideup-btn" onclick="GameUI.openStatusSub('jobs')">
+        <div class="slideup-btn-icon" style="background:rgba(240,192,64,0.12);color:var(--accent-gold)">J</div>
+        <div class="slideup-btn-label">직업</div>
+        <div class="slideup-btn-desc">직업포인트 현황</div>
+      </div>
+      <div class="slideup-btn" onclick="GameUI.openStatusSub('abilities')">
+        <div class="slideup-btn-icon" style="background:rgba(46,213,115,0.12);color:var(--accent-green)">A</div>
+        <div class="slideup-btn-label">어빌리티</div>
+        <div class="slideup-btn-desc">어빌리티 현황</div>
+      </div>
+      <div class="slideup-btn" onclick="GameUI.openStatusSub('spells')">
+        <div class="slideup-btn-icon" style="background:rgba(162,93,220,0.12);color:var(--accent-purple)">S</div>
+        <div class="slideup-btn-label">스펠</div>
+        <div class="slideup-btn-desc">마법 목록</div>
+      </div>
+    </div>
+  </div>
+
   <!-- ============ 스크립트 로드 ============ -->
   <script src="/socket.io/socket.io.js"></script>
   <script src="/js/state.js"></script>
