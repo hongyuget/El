@@ -73,6 +73,9 @@ var GameUI = {
       case 'inventory': this.renderInventory(content); break;
       case 'abilities': this.renderAbilities(content); break;
       case 'status': this.renderStatus(content); break;
+      case 'enhance': this.renderEnhance(content); break;
+      case 'craft': this.renderCraft(content); break;
+      case 'guild': this.renderGuild(content); break;
     }
   },
 
@@ -226,31 +229,75 @@ var GameUI = {
     var p = GameState.player;
     if (!p) return;
 
-    // 이미 지역에 진입한 상태라면 그 지역 화면 렌더
     if (p.currentArea) {
       this.renderExploreArea();
       return;
     }
 
     var maps = GameState.gameData.maps;
-    var html = '';
-    html += '<div class="section-title">탐험 지역</div>';
-    html += '<div class="area-list">';
+    var continents = [
+      { id: 'rolancia', name: '로랜시아', icon: 'R', levelRange: 'Lv.1~60', desc: '초보자 대륙' },
+      { id: 'epiloria', name: '에필로리아', icon: 'E', levelRange: 'Lv.10~75', desc: '중급 대륙' },
+      { id: 'sernnica', name: '세르니카', icon: 'S', levelRange: 'Lv.20~95', desc: '고급 대륙' },
+      { id: 'cronosis', name: '크로노시스', icon: 'C', levelRange: 'Lv.40~95', desc: '사막 대륙' },
+      { id: 'popresne', name: '포프레스네', icon: 'P', levelRange: 'Lv.55~100', desc: '최고급 대륙' },
+      { id: 'gathering', name: '생활/채집', icon: 'L', levelRange: 'Lv.1~99', desc: '채집 지역' },
+    ];
 
+    var continentMaps = {};
     for (var id in maps) {
       var map = maps[id];
-      html += '<div class="area-card" onclick="GameUI.enterArea(\'' + id + '\')">';
-      html += '  <div class="area-icon">' + (map.icon || 'M') + '</div>';
-      html += '  <div class="area-info">';
-      html += '    <div class="area-name">' + map.name + '</div>';
-      html += '    <div class="area-desc">' + (map.description || '') + '</div>';
-      html += '    <div class="area-level">Lv.' + map.levelRange[0] + ' ~ ' + map.levelRange[1] + ' | ' + map.type + '</div>';
-      html += '  </div>';
+      var cKey = map.continent || 'gathering';
+      if (cKey === '로랜시아') cKey = 'rolancia';
+      else if (cKey === '에필로리아') cKey = 'epiloria';
+      else if (cKey === '세르니카') cKey = 'sernnica';
+      else if (cKey === '크로노시스') cKey = 'cronosis';
+      else if (cKey === '포프레스네') cKey = 'popresne';
+      else if (!map.continent) cKey = 'gathering';
+      if (!continentMaps[cKey]) continentMaps[cKey] = [];
+      continentMaps[cKey].push({ id: id, map: map });
+    }
+
+    var html = '';
+    html += '<div class="section-title">전투 / 생활</div>';
+
+    for (var ci = 0; ci < continents.length; ci++) {
+      var c = continents[ci];
+      var mapList = continentMaps[c.id] || [];
+      if (mapList.length === 0) continue;
+
+      html += '<div class="continent-header" onclick="GameUI.toggleContinent(\'' + c.id + '\')" id="continent-' + c.id + '">';
+      html += '  <div class="continent-icon">' + c.icon + '</div>';
+      html += '  <div class="continent-name">' + c.name + ' <span style="font-size:11px;color:var(--text-dim);font-weight:400">(' + mapList.length + ')</span></div>';
+      html += '  <div class="continent-level">' + c.levelRange + '</div>';
+      html += '  <div class="continent-arrow">v</div>';
+      html += '</div>';
+
+      html += '<div class="continent-maps" id="continent-maps-' + c.id + '">';
+      for (var mi = 0; mi < mapList.length; mi++) {
+        var m = mapList[mi];
+        var typeLabel = m.map.type === 'combat' ? '전투' : '채집';
+        html += '<div class="area-card" onclick="GameUI.enterArea(\'' + m.id + '\')">';
+        html += '  <div class="area-icon">' + (m.map.icon || 'M') + '</div>';
+        html += '  <div class="area-info">';
+        html += '    <div class="area-name">' + m.map.name + '</div>';
+        html += '    <div class="area-desc">' + (m.map.description || '') + '</div>';
+        html += '    <div class="area-level">Lv.' + m.map.levelRange[0] + ' ~ ' + m.map.levelRange[1] + ' | ' + typeLabel + '</div>';
+        html += '  </div>';
+        html += '</div>';
+      }
       html += '</div>';
     }
 
-    html += '</div>';
     container.innerHTML = html;
+  },
+
+  toggleContinent: function(continentId) {
+    var header = document.getElementById('continent-' + continentId);
+    var maps = document.getElementById('continent-maps-' + continentId);
+    if (!header || !maps) return;
+    header.classList.toggle('open');
+    maps.classList.toggle('open');
   },
 
   // --- 지역 진입 ---
@@ -739,6 +786,117 @@ var GameUI = {
 
     html += '<div style="margin-top:16px">';
     html += '  <button class="btn btn-danger w-full" onclick="GameUI.logout()">로그아웃</button>';
+    html += '</div>';
+
+    container.innerHTML = html;
+  },
+
+  // ============================================================
+  // 강화 화면
+  // ============================================================
+  renderEnhance: function(container) {
+    var p = GameState.player;
+    if (!p) return;
+
+    var html = '';
+    html += '<div class="section-title">장비 강화</div>';
+
+    var hasEquipment = false;
+    var slots = [
+      { key: 'weapon', label: '무기' },
+      { key: 'helmet', label: '투구' },
+      { key: 'body', label: '갑옷' },
+      { key: 'gloves', label: '장갑' },
+      { key: 'boots', label: '신발' },
+      { key: 'shield', label: '방패' },
+      { key: 'ring', label: '반지' },
+      { key: 'necklace', label: '목걸이' },
+    ];
+
+    for (var i = 0; i < slots.length; i++) {
+      var s = slots[i];
+      var equipped = p.equipment[s.key];
+      if (!equipped) continue;
+      var itemInfo = GameState.getItemInfo(equipped);
+      if (!itemInfo) continue;
+      hasEquipment = true;
+
+      var enhanceLevel = 0;
+      for (var j = 0; j < p.inventory.length; j++) {
+        if (p.inventory[j].itemId === equipped && p.inventory[j].enhance) {
+          enhanceLevel = p.inventory[j].enhance;
+          break;
+        }
+      }
+
+      html += '<div class="area-card">';
+      html += '  <div class="area-icon" style="background:rgba(240,192,64,0.1);color:var(--accent-gold)">' + (itemInfo.icon || '+') + '</div>';
+      html += '  <div class="area-info">';
+      html += '    <div class="area-name">' + s.label + ': ' + itemInfo.name + (enhanceLevel > 0 ? ' +' + enhanceLevel : '') + '</div>';
+      html += '    <div class="area-desc">' + this.getItemStatText(itemInfo) + '</div>';
+      html += '  </div>';
+      html += '</div>';
+    }
+
+    if (!hasEquipment) {
+      html += '<div class="empty-state">장착된 장비가 없습니다.<br>장비를 먼저 장착해주세요.</div>';
+    }
+
+    html += '<div class="section-title" style="margin-top:16px">필요 재료</div>';
+    html += '<div class="card">';
+    html += '  <div class="stat-row"><span class="stat-label">인챈트 스톤</span><span class="stat-value">기본 강화에 사용</span></div>';
+    html += '  <div class="stat-row"><span class="stat-label">고급 인챈트 스톤</span><span class="stat-value">고급 강화에 사용</span></div>';
+    html += '</div>';
+
+    html += '<div class="coming-soon" style="padding:20px">';
+    html += '  <div class="coming-soon-desc">강화 시스템 업데이트 예정</div>';
+    html += '</div>';
+
+    container.innerHTML = html;
+  },
+
+  // ============================================================
+  // 생산 화면
+  // ============================================================
+  renderCraft: function(container) {
+    var html = '';
+    html += '<div class="section-title">생산</div>';
+
+    html += '<div class="card">';
+    html += '  <div class="card-title"><span class="icon">C</span>제작 카테고리</div>';
+    html += '  <div class="stat-row"><span class="stat-label">물약 조합</span><span class="stat-value text-dim">약초 + 빈 병</span></div>';
+    html += '  <div class="stat-row"><span class="stat-label">무기 제작</span><span class="stat-value text-dim">철광석 + 나뭇가지</span></div>';
+    html += '  <div class="stat-row"><span class="stat-label">방어구 제작</span><span class="stat-value text-dim">가죽 + 철광석</span></div>';
+    html += '  <div class="stat-row"><span class="stat-label">마법 부여</span><span class="stat-value text-dim">마력 결정 + 장비</span></div>';
+    html += '</div>';
+
+    html += '<div class="coming-soon">';
+    html += '  <div class="coming-soon-icon">C</div>';
+    html += '  <div class="coming-soon-text">생산 시스템 준비 중</div>';
+    html += '  <div class="coming-soon-desc">채집 재료를 모아 아이템을 제작할 수 있습니다</div>';
+    html += '</div>';
+
+    container.innerHTML = html;
+  },
+
+  // ============================================================
+  // 길드 화면
+  // ============================================================
+  renderGuild: function(container) {
+    var html = '';
+    html += '<div class="section-title">길드</div>';
+
+    html += '<div class="card">';
+    html += '  <div class="card-title"><span class="icon">G</span>길드 시스템</div>';
+    html += '  <div class="stat-row"><span class="stat-label">길드 창설</span><span class="stat-value text-dim">Lv.20 이상</span></div>';
+    html += '  <div class="stat-row"><span class="stat-label">길드 가입</span><span class="stat-value text-dim">Lv.10 이상</span></div>';
+    html += '  <div class="stat-row"><span class="stat-label">길드전</span><span class="stat-value text-dim">길드원 5명 이상</span></div>';
+    html += '</div>';
+
+    html += '<div class="coming-soon">';
+    html += '  <div class="coming-soon-icon">G</div>';
+    html += '  <div class="coming-soon-text">길드 시스템 준비 중</div>';
+    html += '  <div class="coming-soon-desc">다른 모험가들과 함께 길드를 결성하세요</div>';
     html += '</div>';
 
     container.innerHTML = html;
