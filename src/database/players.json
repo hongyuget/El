@@ -190,7 +190,7 @@
       "playTime": 0
     },
     "createdAt": 1771139608298,
-    "lastLogin": 1771163878555
+    "lastLogin": 1771208702810
   },
   "테스트직업02": {
     "username": "테스트직업02",
@@ -310,5 +310,63 @@
     },
     "createdAt": 1771149159014,
     "lastLogin": 1771164185906
+  },
+  "Aaa": {
+    "username": "Aaa",
+    "job": "beginner",
+    "level": 0,
+    "hp": 100,
+    "maxHp": 100,
+    "mp": 50,
+    "maxMp": 50,
+    "str": 5,
+    "agi": 5,
+    "vit": 5,
+    "int": 5,
+    "ac": 0,
+    "mr": 0,
+    "hpRegenSpeed": 10,
+    "hpRegenAmount": 1,
+    "mpRegenSpeed": 10,
+    "mpRegenAmount": 1,
+    "gold": 100,
+    "exp": 0,
+    "equipment": {
+      "helmet": null,
+      "body": null,
+      "gloves": null,
+      "boots": null,
+      "weapon": null,
+      "shield": null,
+      "ring": null,
+      "necklace": null
+    },
+    "inventory": [
+      {
+        "itemId": "smallHpPotion",
+        "quantity": 5
+      },
+      {
+        "itemId": "smallMpPotion",
+        "quantity": 3
+      }
+    ],
+    "abilities": {},
+    "spells": {},
+    "jobPoints": 0,
+    "totalAbilityGain": 0,
+    "currentArea": null,
+    "position": null,
+    "inCombat": false,
+    "combatTarget": null,
+    "guild": null,
+    "stats": {
+      "monstersKilled": 0,
+      "totalDamageDealt": 0,
+      "totalGoldEarned": 0,
+      "playTime": 0
+    },
+    "createdAt": 1771175289999,
+    "lastLogin": 1771175305180
   }
 }
